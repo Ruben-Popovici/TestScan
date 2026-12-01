@@ -536,6 +536,148 @@ async function copyText(t){
   catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}
   toast('Copiat. Lipește în WhatsApp.');
 }
+// ---------- per-question statistics + re-grade ----------
+const syncKey=()=>{const t=activeTest();if(t)t.key=clone(st.key);};
+const hasAns=e=>Array.isArray(e.ans)&&e.ans.length===30;
+const gradeAns=(ans,key)=>{
+  const sc=[0,1,2].map(c=>{let n=0;for(let q=0;q<10;q++){const k=key[c]&&key[c][q];if(k&&ans[c*10+q]===KEYOPTS(q).indexOf(k))n++;}return n*st.settings.pts;});
+  return {scores:sc,total:st.settings.base+sc.reduce((a,b)=>a+b,0)};
+};
+function testStats(t){
+  const key=t.key||emptyKey(),rs=t.results.filter(hasAns),cells=[];
+  for(let c=0;c<3;c++)for(let q=0;q<10;q++){
+    const k=key[c]&&key[c][q],ki=k?KEYOPTS(q).indexOf(k):-1,dist=KEYOPTS(q).map(()=>0);let blank=0,right=0,wrong=0;
+    rs.forEach(e=>{const a=e.ans[c*10+q];if(a<0)blank++;else{dist[a]++;if(a===ki)right++;else wrong++;}});
+    let top=-1;dist.forEach((n,i)=>{if(i!==ki&&n>0&&(top<0||n>dist[top]))top=i;});
+    cells.push({c,q,k,ki,n:rs.length,blank,right,wrong,dist,top});
+  }
+  return {n:rs.length,cells,key};
+}
+function regradeInfo(t){
+  let d=0;t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key||emptyKey());if(g.total!==e.total)d++;});return d;
+}
+let statsOpen=false,statTip='';
+const missLines=(S,t,lim)=>S.cells.filter(x=>x.k&&x.wrong+x.blank>0).sort((a,b)=>(b.wrong+b.blank)-(a.wrong+a.blank)).slice(0,lim)
+  .map(x=>`• Cap. ${t.chapters[x.c]}, întrebarea ${x.q+1}: ${x.wrong+x.blank} din ${x.n} (corect: ${x.k})`);
+function statsHtml(){
+  const t=activeTest();if(!t||!t.results.some(hasAns))return '';
+  const S=testStats(t);if(!S.cells.some(x=>x.k))return `<div class="card mut">Statisticile pe întrebări apar după ce setezi baremul testului.</div>`;
+  const top=S.cells.filter(x=>x.k&&x.wrong+x.blank>0).sort((a,b)=>(b.wrong+b.blank)-(a.wrong+a.blank)).slice(0,5);
+  const rg=regradeInfo(t);
+  return `<details class="card" id="qstats" ${statsOpen?'open':''}><summary><b>Statistici pe întrebări</b> <span class="mut">(${S.n} foi)</span></summary>
+  ${[0,1,2].map(c=>`<div class="mut" style="margin:8px 0 2px">Cap. ${esc(t.chapters[c])}</div><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">${S.cells.filter(x=>x.c===c).map(x=>{
+    const bad=x.wrong+x.blank;const bg=x.k&&x.n?scoreColor(x.right,x.n):'var(--line)';
+    return `<button class="qc" data-c="${c}" data-q="${x.q}" style="border:0;border-radius:8px;padding:6px 0;background:${bg};color:#000;font-weight:700;font-size:13px">${x.k?bad:'–'}</button>`;}).join('')}</div>`).join('')}
+  <div class="mut" style="margin-top:6px">Numărul din pătrat = câți au greșit (sau n-au răspuns). Atinge-l pentru detalii.</div>
+  <div id="qtip" style="margin-top:6px">${esc(statTip)}</div>
+  ${top.length?`<div style="margin-top:8px"><b>Cele mai greșite</b>${top.map(x=>`<div>Cap. ${esc(t.chapters[x.c])} · ${x.q+1}: <b>${x.wrong+x.blank}</b>/${x.n}</div>`).join('')}</div>`:'<div style="margin-top:8px">Toți au răspuns corect la tot. 🎉</div>'}
+  <button class="btn sec sm" id="qcp">Copiază pentru WhatsApp</button>
+  ${rg?`<button class="btn bad sm" id="qrg">Re-notează cu baremul curent (${rg} diferă)</button>`:''}
+  </details>`;
+}
+function wireStats(){
+  const d=$('#qstats');if(!d)return;const t=activeTest();
+  d.ontoggle=()=>{statsOpen=d.open;};
+  d.querySelectorAll('.qc').forEach(b=>b.onclick=()=>{
+    const S=testStats(t),x=S.cells[+b.dataset.c*10+ +b.dataset.q];if(!x.k)return;
+    const o=KEYOPTS(x.q);
+    statTip=`Cap. ${t.chapters[x.c]}, întrebarea ${x.q+1} (corect: ${x.k}) — corect ${x.right}, greșit ${x.wrong}, fără răspuns ${x.blank}`+(x.top>=0?` · cea mai aleasă greșeală: ${o[x.top]} (${x.dist[x.top]})`:'');
+    $('#qtip').textContent=statTip;
+  });
+  $('#qcp').onclick=()=>{const S=testStats(t),L=missLines(S,t,5);
+    copyText(`*${t.title} — întrebări greșite*\n${S.n} foi\n`+(L.length?L.join('\n'):'Toți au răspuns corect.'));};
+  if($('#qrg'))$('#qrg').onclick=()=>{
+    if(!confirm('Recalculez notele tuturor foilor cu baremul curent? Notele vechi se înlocuiesc.'))return;
+    t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key);e.scores=g.scores;e.total=g.total;});
+    save();renderList();toast('Notele au fost recalculate.');
+  };
+}
+
+// ---------- import from WhatsApp messages ----------
+let impOpen=false,impText='',impRows=null;
+const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+function matchPerson(name){ // -> {idx, how:'exact'|'approx'|'none'|'ambig'}
+  const n=nrm(name);if(!n)return {idx:0,how:'none'};
+  const P=st.people.map((p,i)=>({i:i+1,n:nrm(p.name)})).filter(p=>p.n);
+  let m=P.filter(p=>p.n===n);if(m.length===1)return {idx:m[0].i,how:'exact'};if(m.length>1)return {idx:0,how:'ambig'};
+  const ts=s=>s.split(' ').sort().join(' ');
+  m=P.filter(p=>ts(p.n)===ts(n));if(m.length===1)return {idx:m[0].i,how:'exact'};if(m.length>1)return {idx:0,how:'ambig'};
+  const tk=n.split(' ');
+  m=P.filter(p=>{const pt=p.n.split(' ');return tk.every(w=>pt.includes(w))||pt.every(w=>tk.includes(w));});
+  if(m.length===1)return {idx:m[0].i,how:'approx'};if(m.length>1)return {idx:0,how:'ambig'};
+  return {idx:0,how:'none'};
+}
+function parseMessages(text){
+  const out=[],re=/TF\|([^|\n]*)\|([^|\n]*)\|([^|\n]*)\|([^|\n]*)\|([^|\n]*)/g;let m;
+  while((m=re.exec(text))){
+    const title=m[1].trim(),name=m[2].trim(),parts=[m[3],m[4],m[5]].map(s=>s.trim().replace(/\s+/g,' '));
+    const ans=[];let ok=true;
+    parts.forEach(p=>{
+      const mm=/^([AaFf-]{5}) ([A-Ca-c-]{5})$/.exec(p);
+      if(!mm){ok=false;return;}
+      [...mm[1].toUpperCase()].forEach(ch=>ans.push(ch==='A'?0:ch==='F'?1:-1));
+      [...mm[2].toLowerCase()].forEach(ch=>ans.push(ch==='-'?-1:'abc'.indexOf(ch)));
+    });
+    out.push({title,name,ans:ok?ans:null});
+  }
+  return out;
+}
+function buildImport(text){
+  const msgs=parseMessages(text),T=activeTest()||findTest(),existing=new Set(T?T.results.map(e=>e.idx):[]);
+  const lastFor={};
+  const rows=msgs.map((x,i)=>{
+    const mt=x.ans?matchPerson(x.name):{idx:0,how:'none'};
+    const r={i,name:x.name,title:x.title,ans:x.ans,idx:mt.idx,how:mt.how,warn:'',block:'',on:false};
+    if(!x.ans)r.block='format invalid';
+    else if(nrm(x.title)!==nrm(st.settings.title))r.block=`alt test: „${x.title}”`;
+    if(r.idx)lastFor[r.idx]=i;
+    return r;
+  });
+  rows.forEach(r=>{
+    if(r.block)return;
+    if(r.how==='none')r.warn='nu e în listă — alege persoana';
+    else if(r.how==='ambig')r.warn='nume ambiguu — alege persoana';
+    else if(r.how==='approx')r.warn='potrivire aproximativă — verifică';
+    if(r.idx&&existing.has(r.idx))r.warn=(r.warn?r.warn+' · ':'')+'are deja rezultat (se înlocuiește)';
+    if(r.idx&&lastFor[r.idx]!==r.i){r.warn=(r.warn?r.warn+' · ':'')+'există un mesaj mai nou de la el/ea';}
+    r.on=!!r.idx&&r.how!=='approx'&&!existing.has(r.idx)&&lastFor[r.idx]===r.i;
+  });
+  return rows;
+}
+const importHtml=()=>`<details class="card" id="imp" ${impOpen?'open':''}><summary><b>Importă din mesaje WhatsApp</b></summary>
+  <div class="mut" style="margin:6px 0">Lipește unul sau mai multe mesaje trimise de elevi din pagina testului (poți lipi tot chatul).</div>
+  <textarea id="imptxt" rows="4" style="width:100%;box-sizing:border-box;font-size:15px">${esc(impText)}</textarea>
+  <button class="btn sm" id="impgo">Analizează</button><div id="impout"></div></details>`;
+function renderImport(){
+  const box=$('#impout');if(!box)return;
+  if(!impRows){box.innerHTML='';return;}
+  if(!impRows.length){box.innerHTML='<div class="mut">Nu am găsit niciun mesaj cu răspunsuri (linia care începe cu TF|).</div>';return;}
+  const keyOk=st.key.some(c=>c.some(Boolean));
+  box.innerHTML=(keyOk?'':'<div class="bad">Baremul testului nu este setat — setează-l întâi.</div>')+impRows.map(r=>{
+    const g=r.ans&&keyOk?gradeAns(r.ans,st.key).total:null;
+    return `<div class="card" style="margin:6px 0"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-i="${r.i}" ${r.on?'checked':''} ${r.block?'disabled':''}><b>${esc(r.name)||'(fără nume)'}</b><span style="margin-left:auto"><b>${g==null?'–':g+'/'+maxTotal()}</b></span></label>
+    ${r.block?`<div class="bad">${esc(r.block)}</div>`:`<select data-p="${r.i}" style="margin-top:4px;width:100%"><option value="0">— alege persoana —</option>${st.people.map((p,k)=>p.name?`<option value="${k+1}" ${r.idx===k+1?'selected':''}>${esc(p.name)} (${esc(p.group)})</option>`:'').join('')}</select>${r.warn?`<div class="mut">${esc(r.warn)}</div>`:''}`}</div>`;}).join('')+
+    (keyOk?`<button class="btn" id="impadd">Adaugă selectate</button>`:'');
+  box.querySelectorAll('[data-i]').forEach(c=>c.onchange=()=>{impRows[+c.dataset.i].on=c.checked;});
+  box.querySelectorAll('[data-p]').forEach(s=>s.onchange=()=>{const r=impRows[+s.dataset.p];r.idx=+s.value;r.how=r.idx?'exact':'none';r.on=!!r.idx;renderImport();});
+  if($('#impadd'))$('#impadd').onclick=()=>{
+    const sel=impRows.filter(r=>r.on&&r.idx&&!r.block);
+    if(!sel.length){toast('Nu ai bifat nimic cu persoană aleasă.');return;}
+    const seen=new Set();for(const r of sel){if(seen.has(r.idx)){toast(pname(r.idx)+' apare de două ori în selecție.');return;}seen.add(r.idx);}
+    const T=ensureTest();
+    sel.forEach(r=>{const g=gradeAns(r.ans,st.key),entry={idx:r.idx,scores:g.scores,total:g.total,t:Date.now(),issues:0,v:2,ans:r.ans.slice()};
+      const ex=T.results.findIndex(x=>x.idx===r.idx);if(ex>=0)T.results[ex]=entry;else T.results.push(entry);});
+    T.key=clone(st.key);T.max=maxTotal();save();
+    impText='';impRows=null;impOpen=false;renderList();toast(`Adăugate: ${sel.length} rezultate.`);
+  };
+}
+function wireImport(){
+  const d=$('#imp');if(!d)return;
+  d.ontoggle=()=>{impOpen=d.open;};
+  $('#imptxt').oninput=e=>{impText=e.target.value;};
+  $('#impgo').onclick=()=>{impRows=buildImport(impText);renderImport();};
+  renderImport();
+}
 function renderList(){
   const box=$('#list'),res=sortedResults();
   const act=activeTest();
@@ -550,7 +692,9 @@ function renderList(){
     ${navigator.share?'<button class="btn sec" id="sh">Trimite…</button>':''}
   </div>
   <div class="card">${res.length?(R().length?'<div class="mut" style="margin-bottom:4px">Atinge un rezultat ca să-l corectezi · trage-l spre stânga ca să-l ștergi</div>':'<div class="mut" style="margin-bottom:4px">Niciun rezultat încă.</div>')+res.map(e=>e.absent?`<div class="arow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span></div><div class="row"><span class="dot" style="background:var(--line)"></span><b class="mut">absent</b></div></div>`:`<div class="swipe" data-idx="${e.idx}"><div class="sbg">Șterge</div><div class="srow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span><div class="mut">${e.scores.join(' / ')}${e.issues?' · '+e.issues+' neclare':''}</div></div><div class="row"><span class="dot" style="background:${scoreColor(e.total)}"></span><b>${e.total}/${maxTotal()}</b></div></div></div>`).join(''):'<div class="mut">Niciun rezultat încă.</div>'}</div>
+  ${statsHtml()}${importHtml()}
   ${R().length?'<button class="btn sec" id="clr">Șterge toate rezultatele acestui test</button>':''}`;
+  wireStats();wireImport();
   $('#sort').value=sortMode;$('#sort').onchange=e=>{sortMode=e.target.value;renderList();};
   $('#cp').onclick=()=>copyText(shareText());
   if($('#sh'))$('#sh').onclick=()=>navigator.share({text:shareText()}).catch(()=>{});
@@ -729,18 +873,18 @@ function renderKey(){
       parsed.push(row);
     }
     parsed.forEach((row,c)=>{st.key[c]=row;});
-    save();renderKey();toast('Barem încărcat din listă.');
+    syncKey();save();renderKey();toast('Barem încărcat din listă.');
   };
   box.querySelectorAll('.kc').forEach(b=>b.onclick=()=>{
     const c=+b.dataset.c,r=+b.dataset.r,o=KEYOPTS(r),i=o.indexOf(st.key[c][r]);
     st.key[c][r]=i+1>=o.length?null:o[i+1];
-    b.textContent=`${r+1}. ${st.key[c][r]||'–'}`;save();
+    b.textContent=`${r+1}. ${st.key[c][r]||'–'}`;syncKey();save();
   });
 }
 function applyKey(out){
   const r=interpret(out.raw,st.settings.thr);let bad=0;
   r.ans.forEach((col,c)=>col.forEach((a,q)=>{const g=label(c,q,a);if(!g)bad++;st.key[c][q]=g;}));
-  save();show('key');
+  syncKey();save();show('key');
   toast(bad?`Barem încărcat, dar ${bad} răspuns(uri) erau goale sau duble — corectează-le atingând.`:'Barem încărcat din scanare. Verifică-l mai jos.',6000);
 }
 
