@@ -290,15 +290,29 @@ function normalize(s){
     if(!e.v)total+=se.base;                       // saves from before the base points existed
     const r={idx,scores:Array.isArray(e.scores)?e.scores.slice(0,3).map(x=>num(x,0)):[0,0,0],total,t:num(e.t,Date.now()),issues:num(e.issues,0),v:2};
     if(Array.isArray(e.ans)&&e.ans.length===30)r.ans=e.ans.map(x=>Math.round(num(x,-1)));
+    if(e.direct===true)r.direct=true;
+    {const b=num(e.bonus,0);if(b)r.bonus=b;}
     return r;
   }).filter(Boolean);
   const dedupe=a=>{const m=new Map();a.forEach(r=>{const p=m.get(r.idx);if(!p||r.t>=p.t)m.set(r.idx,r);});return [...m.values()];};
+  const fixQuiz=q=>{
+    if(!Array.isArray(q)||!q.length||q.length>12)return null;
+    const out=q.map(c=>{
+      if(!c||typeof c!=='object'||!Array.isArray(c.qs))return null;
+      return {title:str(c.title),scored:c.scored!==false,qs:c.qs.slice(0,60).map(x=>{
+        if(!x||typeof x!=='object')return null;
+        return {ty:x.ty==='AF'||x.ty==='ABC'?x.ty:'NOTA',v:str(x.v),vt:str(x.vt),a:str(x.a).toLowerCase(),o:x.o==null?null:num(x.o,0),txt:str(x.txt),
+          opts:(Array.isArray(x.opts)?x.opts:[]).slice(0,4).map(p=>({k:str(p&&p.k).toLowerCase(),t:str(p&&p.t)}))};
+      }).filter(Boolean)};
+    }).filter(Boolean);
+    return out.length?out:null;
+  };
   const fixTest=(t,i)=>{
     if(!t||typeof t!=='object')return null;
     const results=dedupe(fixRes(t.results));
     return {id:str(t.id)||('r'+i),title:str(t.title!=null?t.title:t.name)||('Test '+(i+1)),
       chapters:(Array.isArray(t.chapters)&&t.chapters.length?[0,1,2].map(j=>str(t.chapters[j]!=null?t.chapters[j]:se.chapters[j])):(chaptersFromTitle(str(t.title!=null?t.title:t.name))||se.chapters.slice())),
-      date:num(t.date,results.length?Math.min(...results.map(r=>r.t)):Date.now()),max:num(t.max,0)||(se.base+30*se.pts),key:fixKey(t.key),results};
+      date:num(t.date,results.length?Math.min(...results.map(r=>r.t)):Date.now()),max:num(t.max,0)||(se.base+30*se.pts),key:fixKey(t.key),results,quiz:fixQuiz(t.quiz)};
   };
   let tests,active=null;
   if(Array.isArray(s.tests)){tests=s.tests.map(fixTest).filter(Boolean);active=s.active;}
@@ -458,8 +472,9 @@ function effective(){ // scanner reading + manual corrections
 function startManual(){cur={wp:null,raw:zeroRaw(),sel:0,ov:newOv(),manual:true};show('scan');renderResult();}
 function editSaved(idx){
   const e=R().find(x=>x.idx===idx);
+  if(e&&e.direct){startDirect(idx);return;}
   if(!e||!e.ans){toast('Acest rezultat a fost salvat de o versiune veche și nu poate fi corectat. Rescanează foaia.',5000);return;}
-  cur={wp:null,raw:zeroRaw(),sel:idx,ov:[0,1,2].map(c=>e.ans.slice(c*10,c*10+10)),manual:true,editing:true};
+  cur={wp:null,raw:zeroRaw(),sel:idx,ov:[0,1,2].map(c=>e.ans.slice(c*10,c*10+10)),manual:true,editing:true,bonus:e.bonus||0};
   show('scan');renderResult();
 }
 function renderResult(){
@@ -467,7 +482,8 @@ function renderResult(){
   const s=st.settings,r=effective();
   if(cur.sel==null)cur.sel=(r.idx>=1&&r.idx<=31)?r.idx:0;
   const cnt=scoreOf(r.ans,st.key),keyOk=st.key.some(c=>c.some(Boolean));
-  const tot=s.base+cnt.reduce((a,b)=>a+b,0)*s.pts;
+  if(cur.bonus==null)cur.bonus=0;
+  const tot=s.base+cnt.reduce((a,b)=>a+b,0)*s.pts+cur.bonus;
   cur.r=r;cur.total=tot;
   let issues=0;r.ans.forEach(c=>c.forEach(a=>{if(a.s!=='ok')issues++;}));
   const opts=['<option value="0">— alege persoana —</option>'].concat(st.people.map((p,i)=>`<option value="${i+1}" ${cur.sel===i+1?'selected':''}>#${i+1} · ${esc(p.name||'(fără nume)')}${p.group?' · '+esc(p.group):''}</option>`)).join('');
@@ -479,7 +495,8 @@ function renderResult(){
     <div class="mut">${head}</div>
     <select id="sel" ${cur.editing?'disabled':''}>${opts}</select>
     <div class="big" style="margin-top:8px">${tot} / ${maxTotal()}</div>
-    <div class="mut">${s.base} puncte din oficiu + ${cnt.reduce((a,b)=>a+b,0)} răspunsuri corecte × ${s.pts}</div>
+    <div class="mut">${s.base} puncte din oficiu + ${cnt.reduce((a,b)=>a+b,0)} răspunsuri corecte × ${s.pts}${cur.bonus?' + '+cur.bonus+' bonus':''}</div>
+    <label class="mut" style="display:block;margin-top:6px">Puncte bonus (poate fi și negativ)</label>${stepper('bonus',cur.bonus||0)}
     ${keyOk?'':'<div class="bad">Nu există barem — setează-l în fila Barem.</div>'}
     ${issues?`<div class="bad">${issues} răspuns(uri) necompletate sau marcate dublu (se numără greșit).</div>`:''}
     <div class="mut" style="margin-top:8px">Scanerul a greșit? Atinge un răspuns ca să-l corectezi (A → F → gol; a → b → c → gol). ✎ = corectat de tine.</div>
@@ -496,12 +513,15 @@ function renderResult(){
     const c=+b.dataset.c,q=+b.dataset.q,a=cur.r.ans[c][q],n=KEYOPTS(q).length,v=a.s==='ok'?a.i:-1,y=window.scrollY;
     cur.ov[c][q]=(v+1>=n)?-1:v+1;renderResult();window.scrollTo(0,y);
   });
+  $('#bonus').onchange=e=>{cur.bonus=Math.round(Number(e.target.value))||0;const y=window.scrollY;renderResult();window.scrollTo(0,y);};
+  wireStepper(box,'bonus',()=>cur.bonus,v=>{cur.bonus=v;const y=window.scrollY;renderResult();window.scrollTo(0,y);});
   $('#disc').onclick=()=>{const was=cur.editing;cur=null;renderResult();if(was)show('list');};
   $('#save').onclick=()=>{
     if(!cur.sel){toast('Alege mai întâi persoana.');return;}
     const T0=activeTest()||findTest(),ex=T0?T0.results.findIndex(x=>x.idx===cur.sel):-1;
     if(ex>=0&&!cur.editing&&!confirm(pname(cur.sel)+' este deja în listă. Înlocuiești rezultatul?'))return;
     const T=ensureTest(),entry={idx:cur.sel,scores:cnt.map(n=>n*s.pts),total:tot,t:(ex>=0&&cur.editing)?T.results[ex].t:Date.now(),issues,v:2,ans:r.ans.flat().map(a=>a.s==='ok'?a.i:-1)};
+    if(cur.bonus)entry.bonus=cur.bonus;
     if(ex>=0)T.results[ex]=entry;else T.results.push(entry);
     T.key=clone(st.key);T.max=maxTotal();
     save();toast('Salvat: '+pname(cur.sel)+' – '+tot+'/'+maxTotal());
@@ -554,23 +574,104 @@ function testStats(t){
   return {n:rs.length,cells,key};
 }
 function regradeInfo(t){
-  let d=0;t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key||emptyKey());if(g.total!==e.total)d++;});return d;
+  let d=0;t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key||emptyKey());if(g.total+(e.bonus||0)!==e.total)d++;});return d;
+}
+
+// ---------- the test itself (questions imported from the quiz page) ----------
+const qfmt=s=>esc(s).replace(/(?<![*\w])\*([^*\s][^*]*?)\*(?![*\w])/g,'<b>$1</b>').replace(/\n/g,'<br>');
+function parseQuiz(text){ // same format as the quiz page: "# Capitol", then "TIP | verset | răspuns | ordine" + body, ">" verse lines, a) b) c) options
+  return text.split(/^# /m).filter(s=>s.trim()).map(block=>{
+    const [title,...rest]=block.split('\n');
+    const qs=rest.join('\n').split(/\n\s*\n/).map(q=>q.trim()).filter(Boolean).map(q=>{
+      const lines=q.split('\n'),[type,verse='',answer='',order='']=lines[0].split('|').map(s=>s.trim());
+      const opts=[],body=[],vl=[];
+      lines.slice(1).forEach(l=>{const m=l.match(/^([abc])\)\s*(.*)/i);if(l.startsWith('>'))vl.push(l.slice(1).trim());else if(m)opts.push({k:m[1].toLowerCase(),t:m[2]});else body.push(l);});
+      if(type==='AF')opts.push({k:'a',t:'Adevărat'},{k:'f',t:'Fals'});
+      const o=parseInt(order);
+      return {ty:type==='AF'||type==='ABC'?type:'NOTA',v:verse,vt:vl.join(' '),a:answer.toLowerCase(),o:isNaN(o)?null:o,txt:body.join('\n'),opts};
+    }).sort((a,b)=>(a.o==null?999:a.o)-(b.o==null?999:b.o));
+    const ttl=title.trim();
+    return {title:ttl,scored:!/recapitulare/i.test(ttl),qs};
+  });
+}
+const quizScored=z=>z?z.filter(c=>c.scored):[];
+function quizKey(z){ // -> {key} or {err}
+  const sc=quizScored(z);
+  if(sc.length!==3)return {err:`Pagina are ${sc.length} capitole punctate; aplicația așteaptă exact 3 (capitolele cu „recapitulare” în titlu nu se numără).`};
+  const key=[];
+  for(let c=0;c<3;c++){
+    const af=sc[c].qs.filter(q=>q.ty==='AF'),abc=sc[c].qs.filter(q=>q.ty==='ABC');
+    if(af.length!==5||abc.length!==5)return {err:`Capitolul „${sc[c].title}” are ${af.length} întrebări A/F și ${abc.length} cu a/b/c; trebuie 5 și 5.`};
+    const row=[];
+    for(const [i,q] of [...af,...abc].entries()){
+      const ok=KEYOPTS(i).find(o=>o.toLowerCase()===q.a);
+      if(!ok)return {err:`Capitolul „${sc[c].title}”: răspunsul „${q.a}” de la o întrebare nu e valid.`};
+      row.push(ok);
+    }
+    key.push(row);
+  }
+  return {key};
+}
+function quizQ(t,c,q){ // question object for cell (chapter c, position q) of the grid
+  const ch=quizScored(t&&t.quiz)[c];if(!ch)return null;
+  const list=q<5?ch.qs.filter(x=>x.ty==='AF'):ch.qs.filter(x=>x.ty==='ABC');
+  return list[q<5?q:q-5]||null;
+}
+const chLabel=(t,c)=>{const q=quizScored(t&&t.quiz)[c];const m=q&&/(\d+)\s*$/.exec(q.title);return m?m[1]:t.chapters[c];};
+const snip=(s,n=60)=>{s=String(s||'').replace(/\*/g,'').replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1)+'…':s;};
+function quizHtml(z){
+  return z.map(ch=>{let n=0;return `<div style="margin-top:10px"><b>${esc(ch.title)}${ch.scored?'':' <span class="mut">(nepunctat)</span>'}</b>`+ch.qs.map(q=>{
+    if(q.ty==='NOTA')return `<div class="mut" style="margin:4px 0">${qfmt(q.txt)}</div>`;
+    n++;
+    return `<div style="margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:10px"><b>${q.o??n}.</b> ${qfmt(q.txt)}${q.opts.map(o=>`<div style="${o.k===q.a?'color:var(--ok);font-weight:700':''}">${q.ty==='ABC'?o.k+') ':''}${qfmt(o.t)}${o.k===q.a?' ✔':''}</div>`).join('')}<div class="mut" style="margin-top:4px">${esc(q.v)}${q.vt?' — '+qfmt(q.vt):''}</div></div>`;}).join('')+'</div>';}).join('');
+}
+function quizCardHtml(){
+  const t=activeTest()||findTest(),z=t&&t.quiz,nq=z?quizScored(z).reduce((a,c)=>a+c.qs.filter(q=>q.ty!=='NOTA').length,0):0;
+  return `<div class="card"><b>Testul din pagina ta</b>
+    <div class="mut">Importă întrebările din pagina testului: aplicația primește baremul și poate arăta textul întrebărilor în statistici.${z?` Acum: <b>${nq}</b> întrebări punctate importate.`:''}</div>
+    <label class="btn sec">📄 Alege fișierul paginii (.html)<input type="file" accept=".html,.htm,.txt,text/html,text/plain" id="qfile"></label>
+    <details><summary class="mut">sau lipește conținutul paginii</summary><textarea id="qpaste" rows="5" placeholder="Lipește aici tot fișierul HTML sau doar textul dintre ` + "`" + `...` + "`" + `"></textarea><button class="btn sm" id="qgo">Importă</button></details>
+    ${z?`<details id="quizview"><summary><b>Vezi testul întreg</b></summary>${quizHtml(z)}</details>`:''}</div>`;
+}
+function importQuiz(raw){
+  let text=raw,m=/const\s+text\s*=\s*`([\s\S]*?)`\s*;/.exec(raw);if(m)text=m[1];
+  const tm=/const\s+TEST_TITLE\s*=\s*"([^"]*)"/.exec(raw);
+  const z=parseQuiz(text).filter(c=>c.qs.length);
+  if(!z.length){toast('Nu am găsit întrebări în text (format: „# Capitol”, apoi „AF | v.5 | F | 1”).',6000);return;}
+  const r=quizKey(z);if(r.err){toast(r.err,8000);return;}
+  if(tm&&tm[1].trim()&&tm[1].trim()!==st.settings.title){
+    st.settings.title=tm[1].trim();const ch=chaptersFromTitle(st.settings.title);if(ch)st.settings.chapters=ch;resolveActive();
+  }
+  const T=ensureTest();T.quiz=z;st.key=clone(r.key);T.key=clone(r.key);T.max=maxTotal();save();
+  renderKey();
+  toast(`Test importat: „${T.title}”. Baremul a fost setat din el.`+(T.results.length?' Dacă ai deja rezultate, apasă „Re-notează” în Rezultate.':''),7000);
+}
+function wireQuiz(){
+  const fi=$('#qfile');if(!fi)return;
+  fi.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{importQuiz(await f.text());}catch(x){toast('Nu am putut citi fișierul.');}};
+  $('#qgo').onclick=()=>{const v=$('#qpaste').value.trim();if(!v){toast('Lipește mai întâi conținutul.');return;}importQuiz(v);};
+}
+function qCardHtml(t,x){ // the question behind one statistics cell
+  const q=quizQ(t,x.c,x.q);if(!q)return '';
+  const key=(x.k||'').toLowerCase();
+  return `<div class="card" style="margin:6px 0;padding:10px"><div>${qfmt(q.txt)}</div>${q.opts.map((o,i)=>`<div style="${o.k===key?'color:var(--ok);font-weight:700':''}">${q.ty==='ABC'?o.k+') ':''}${qfmt(o.t)} <span class="mut">— ${x.dist[i]||0}${o.k===key?' ✔':''}</span></div>`).join('')}${x.blank?`<div class="mut">fără răspuns — ${x.blank}</div>`:''}<div class="mut" style="margin-top:4px">${esc(q.v)}${q.vt?' — '+qfmt(q.vt):''}</div></div>`;
 }
 let statsOpen=false,statTip='';
 const missLines=(S,t,lim)=>S.cells.filter(x=>x.k&&x.wrong+x.blank>0).sort((a,b)=>(b.wrong+b.blank)-(a.wrong+a.blank)).slice(0,lim)
-  .map(x=>`• Cap. ${t.chapters[x.c]}, întrebarea ${x.q+1}: ${x.wrong+x.blank} din ${x.n} (corect: ${x.k})`);
+  .map(x=>{const q=quizQ(t,x.c,x.q);return `• Cap. ${chLabel(t,x.c)}, întrebarea ${x.q+1}: ${x.wrong+x.blank} din ${x.n} (corect: ${x.k})`+(q?`\n   „${snip(q.txt,90)}”`:'');});
 function statsHtml(){
   const t=activeTest();if(!t||!t.results.some(hasAns))return '';
   const S=testStats(t);if(!S.cells.some(x=>x.k))return `<div class="card mut">Statisticile pe întrebări apar după ce setezi baremul testului.</div>`;
   const top=S.cells.filter(x=>x.k&&x.wrong+x.blank>0).sort((a,b)=>(b.wrong+b.blank)-(a.wrong+a.blank)).slice(0,5);
   const rg=regradeInfo(t);
   return `<details class="card" id="qstats" ${statsOpen?'open':''}><summary><b>Statistici pe întrebări</b> <span class="mut">(${S.n} foi)</span></summary>
-  ${[0,1,2].map(c=>`<div class="mut" style="margin:8px 0 2px">Cap. ${esc(t.chapters[c])}</div><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">${S.cells.filter(x=>x.c===c).map(x=>{
+  ${[0,1,2].map(c=>`<div class="mut" style="margin:8px 0 2px">Cap. ${esc(chLabel(t,c))}</div><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">${S.cells.filter(x=>x.c===c).map(x=>{
     const bad=x.wrong+x.blank;const bg=x.k&&x.n?scoreColor(x.right,x.n):'var(--line)';
     return `<button class="qc" data-c="${c}" data-q="${x.q}" style="border:0;border-radius:8px;padding:6px 0;background:${bg};color:#000;font-weight:700;font-size:13px">${x.k?bad:'–'}</button>`;}).join('')}</div>`).join('')}
   <div class="mut" style="margin-top:6px">Numărul din pătrat = câți au greșit (sau n-au răspuns). Atinge-l pentru detalii.</div>
-  <div id="qtip" style="margin-top:6px">${esc(statTip)}</div>
-  ${top.length?`<div style="margin-top:8px"><b>Cele mai greșite</b>${top.map(x=>`<div>Cap. ${esc(t.chapters[x.c])} · ${x.q+1}: <b>${x.wrong+x.blank}</b>/${x.n}</div>`).join('')}</div>`:'<div style="margin-top:8px">Toți au răspuns corect la tot. 🎉</div>'}
+  <div id="qtip" style="margin-top:6px">${statTip}</div>
+  ${top.length?`<div style="margin-top:8px"><b>Cele mai greșite</b>${top.map(x=>{const q=quizQ(t,x.c,x.q);return `<div>Cap. ${esc(chLabel(t,x.c))} · ${x.q+1}: <b>${x.wrong+x.blank}</b>/${x.n}${q?`<div class="mut">${esc(snip(q.txt,80))}</div>`:''}</div>`;}).join('')}</div>`:'<div style="margin-top:8px">Toți au răspuns corect la tot. 🎉</div>'}
+  ${t.quiz?`<details style="margin-top:8px"><summary><b>Vezi testul întreg</b></summary>${quizHtml(t.quiz)}</details>`:'<div class="mut" style="margin-top:8px">Importă testul în fila Barem ca să vezi aici textul întrebărilor.</div>'}
   <button class="btn sec sm" id="qcp">Copiază pentru WhatsApp</button>
   ${rg?`<button class="btn bad sm" id="qrg">Re-notează cu baremul curent (${rg} diferă)</button>`:''}
   </details>`;
@@ -581,14 +682,14 @@ function wireStats(){
   d.querySelectorAll('.qc').forEach(b=>b.onclick=()=>{
     const S=testStats(t),x=S.cells[+b.dataset.c*10+ +b.dataset.q];if(!x.k)return;
     const o=KEYOPTS(x.q);
-    statTip=`Cap. ${t.chapters[x.c]}, întrebarea ${x.q+1} (corect: ${x.k}) — corect ${x.right}, greșit ${x.wrong}, fără răspuns ${x.blank}`+(x.top>=0?` · cea mai aleasă greșeală: ${o[x.top]} (${x.dist[x.top]})`:'');
-    $('#qtip').textContent=statTip;
+    statTip=esc(`Cap. ${chLabel(t,x.c)}, întrebarea ${x.q+1} (corect: ${x.k}) — corect ${x.right}, greșit ${x.wrong}, fără răspuns ${x.blank}`+(x.top>=0?` · cea mai aleasă greșeală: ${o[x.top]} (${x.dist[x.top]})`:''))+qCardHtml(t,x);
+    $('#qtip').innerHTML=statTip;
   });
   $('#qcp').onclick=()=>{const S=testStats(t),L=missLines(S,t,5);
     copyText(`*${t.title} — întrebări greșite*\n${S.n} foi\n`+(L.length?L.join('\n'):'Toți au răspuns corect.'));};
   if($('#qrg'))$('#qrg').onclick=()=>{
     if(!confirm('Recalculez notele tuturor foilor cu baremul curent? Notele vechi se înlocuiesc.'))return;
-    t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key);e.scores=g.scores;e.total=g.total;});
+    t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key);e.scores=g.scores;e.total=g.total+(e.bonus||0);});
     save();renderList();toast('Notele au fost recalculate.');
   };
 }
@@ -678,6 +779,48 @@ function wireImport(){
   $('#impgo').onclick=()=>{impRows=buildImport(impText);renderImport();};
   renderImport();
 }
+// ---------- direct score (no answers) ----------
+const stepper=(id,val,extra='')=>`<div style="display:flex;gap:6px;align-items:stretch"><button type="button" class="btn sec" data-step="${id}" data-d="-1" style="width:56px;margin:0;font-size:24px;padding:6px">−</button><input type="number" id="${id}" inputmode="numeric" step="1" value="${esc(val)}" ${extra} style="flex:1;min-width:0;text-align:center;font-size:20px"><button type="button" class="btn sec" data-step="${id}" data-d="1" style="width:56px;margin:0;font-size:24px;padding:6px">+</button></div>`;
+const wireStepper=(box,id,get,set)=>{
+  box.querySelectorAll(`[data-step="${id}"]`).forEach(b=>b.onclick=()=>{const v=Math.round(Number(get()))||0;set(v+ +b.dataset.d);});
+};
+function startDirect(idx){
+  const e=idx?R().find(x=>x.idx===idx):null;
+  const d={sel:idx||0,score:e?e.total-(e.bonus||0):'',bonus:e?(e.bonus||0):0,editing:!!e};
+  show('scan');
+  const box=$('#result');
+  const draw=()=>{
+    const tot=(Number(d.score)||0)+(Number(d.bonus)||0);
+    box.innerHTML=`<div class="card"><div class="mut">${d.editing?'Corectezi o notă directă':'Notă directă — fără răspunsuri (nu apare în statisticile pe întrebări)'}</div>
+    <select id="dsel" ${d.editing?'disabled':''}><option value="0">— alege persoana —</option>${st.people.map((p,i)=>p.name?`<option value="${i+1}" ${d.sel===i+1?'selected':''}>#${i+1} · ${esc(p.name)}${p.group?' · '+esc(p.group):''}</option>`:'').join('')}</select>
+    <label class="mut" style="display:block;margin-top:8px">Nota (0–${maxTotal()})</label>${stepper('dscore',d.score)}
+    <label class="mut" style="display:block;margin-top:8px">Puncte bonus (poate fi și negativ)</label>${stepper('dbonus',d.bonus||0)}
+    <div class="big" style="margin-top:8px">${d.score===''?'–':tot} / ${maxTotal()}</div>
+    <button class="btn" id="dsave">Salvează</button><button class="btn sec" id="dcancel">Renunță</button></div>`;
+    $('#dsel').onchange=e=>{d.sel=+e.target.value;};
+    $('#dscore').oninput=e=>{d.score=e.target.value;};
+    $('#dscore').onchange=draw;
+    $('#dbonus').onchange=e=>{d.bonus=Math.round(Number(e.target.value))||0;draw();};
+    wireStepper(box,'dscore',()=>d.score===''?0:d.score,v=>{d.score=String(Math.max(0,Math.min(maxTotal(),v)));draw();});
+    wireStepper(box,'dbonus',()=>d.bonus,v=>{d.bonus=v;draw();});
+    $('#dcancel').onclick=()=>{cur=null;renderResult();show('list');};
+    $('#dsave').onclick=()=>{
+      const sc=Number(d.score);
+      if(!d.sel){toast('Alege mai întâi persoana.');return;}
+      if(d.score===''||!Number.isFinite(sc)||sc<0||sc>maxTotal()){toast(`Nota trebuie să fie între 0 și ${maxTotal()}.`);return;}
+      const bonus=Math.round(Number(d.bonus))||0;
+      const T0=activeTest()||findTest(),ex=T0?T0.results.findIndex(x=>x.idx===d.sel):-1;
+      if(ex>=0&&!d.editing&&!confirm(pname(d.sel)+' este deja în listă. Înlocuiești rezultatul?'))return;
+      const T=ensureTest(),entry={idx:d.sel,scores:[0,0,0],total:Math.round(sc)+bonus,t:(ex>=0&&d.editing)?T.results[ex].t:Date.now(),issues:0,v:2,direct:true};
+      if(bonus)entry.bonus=bonus;
+      if(ex>=0)T.results[ex]=entry;else T.results.push(entry);
+      T.key=clone(st.key);T.max=maxTotal();save();
+      toast('Salvat: '+pname(d.sel)+' – '+entry.total+'/'+maxTotal());
+      cur=null;renderResult();show('list');
+    };
+  };
+  draw();
+}
 function renderList(){
   const box=$('#list'),res=sortedResults();
   const act=activeTest();
@@ -688,12 +831,14 @@ function renderList(){
     <div class="mut" style="margin-top:6px">Testele sunt legate de titlu + capitole: dacă le pui la fel ca la un test vechi, ești din nou în acel test.</div></div>
   <div class="card">
     <select id="sort"><option value="time">Ordinea scanării</option><option value="list">Ordinea din listă</option><option value="name">După nume</option><option value="group">După grupă</option><option value="score">După scor</option></select>
+    <button class="btn sec" id="dirbtn">➕ Notă directă (fără răspunsuri)</button>
     <button class="btn" id="cp">Copiază pentru WhatsApp</button>
     ${navigator.share?'<button class="btn sec" id="sh">Trimite…</button>':''}
   </div>
-  <div class="card">${res.length?(R().length?'<div class="mut" style="margin-bottom:4px">Atinge un rezultat ca să-l corectezi · trage-l spre stânga ca să-l ștergi</div>':'<div class="mut" style="margin-bottom:4px">Niciun rezultat încă.</div>')+res.map(e=>e.absent?`<div class="arow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span></div><div class="row"><span class="dot" style="background:var(--line)"></span><b class="mut">absent</b></div></div>`:`<div class="swipe" data-idx="${e.idx}"><div class="sbg">Șterge</div><div class="srow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span><div class="mut">${e.scores.join(' / ')}${e.issues?' · '+e.issues+' neclare':''}</div></div><div class="row"><span class="dot" style="background:${scoreColor(e.total)}"></span><b>${e.total}/${maxTotal()}</b></div></div></div>`).join(''):'<div class="mut">Niciun rezultat încă.</div>'}</div>
+  <div class="card">${res.length?(R().length?'<div class="mut" style="margin-bottom:4px">Atinge un rezultat ca să-l corectezi · trage-l spre stânga ca să-l ștergi</div>':'<div class="mut" style="margin-bottom:4px">Niciun rezultat încă.</div>')+res.map(e=>e.absent?`<div class="arow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span></div><div class="row"><span class="dot" style="background:var(--line)"></span><b class="mut">absent</b></div></div>`:`<div class="swipe" data-idx="${e.idx}"><div class="sbg">Șterge</div><div class="srow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span><div class="mut">${e.direct?'notă directă':e.scores.join(' / ')}${e.bonus?' · bonus '+(e.bonus>0?'+':'')+e.bonus:''}${e.issues?' · '+e.issues+' neclare':''}</div></div><div class="row"><span class="dot" style="background:${scoreColor(e.total)}"></span><b>${e.total}/${maxTotal()}</b></div></div></div>`).join(''):'<div class="mut">Niciun rezultat încă.</div>'}</div>
   ${statsHtml()}${importHtml()}
   ${R().length?'<button class="btn sec" id="clr">Șterge toate rezultatele acestui test</button>':''}`;
+  $('#dirbtn').onclick=()=>startDirect(0);
   wireStats();wireImport();
   $('#sort').value=sortMode;$('#sort').onchange=e=>{sortMode=e.target.value;renderList();};
   $('#cp').onclick=()=>copyText(shareText());
@@ -768,9 +913,15 @@ function personChart(i,tests){
   });
   return s+'</svg>';
 }
+function classAvg(tests){ // average grade of everyone who took each test (absentees don't count)
+  return tests.map(t=>{const v=Object.values(t.map);return {n:v.length,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:null};});
+}
 function renderProgress(){
   const box=$('#progress');
-  const tests=testSeries();
+  const tests=testSeries(),CA=classAvg(tests);
+  const avgTests=tests.map((t,k)=>({...t,map:{0:CA[k].avg}}));
+  const avgChart=personChart(0,avgTests);
+  const r1=x=>Math.round(x*10)/10;
   const rows=[];
   for(let i=1;i<=31;i++){
     const sc=tests.map(t=>t.map[i]);
@@ -784,14 +935,27 @@ function renderProgress(){
   const dcell=d=>d==null?'<span class="mut">–</span>':`<b style="color:var(--${d>0?'ok':d<0?'bad':'mut'})">${d>0?'▲ +'+d:d<0?'▼ '+d:'= 0'}</b>`;
   const table=rows.length?`<div class="tw"><table class="pt"><thead><tr><th>Nume</th>${tests.map(t=>`<th>${esc(t.name)}<div>${fmtDate(t.date)}</div></th>`).join('')}<th>Progres</th><th>Medie</th></tr></thead><tbody>${
     rows.map(r=>`<tr><td>${esc(pname(r.i))}</td>${r.sc.map((v,k)=>v==null?'<td class="mut">–</td>':`<td><span class="dot i" style="background:${scoreColor(v,tests[k].max)}"></span>${v}</td>`).join('')}<td>${dcell(r.delta)}</td><td>${r.avg}</td></tr>`).join('')
-  }</tbody></table></div>`:'<div class="mut">Încă nu există rezultate. Scanează și salvează rezultate; progresul apare după cel puțin două teste.</div>';
-  box.innerHTML=`<div class="card">
+  }<tr style="border-top:2px solid var(--line)"><td><b>Media clasei</b></td>${CA.map((a,k)=>`<td><b>${a.avg==null?'–':r1(a.avg)}</b><div class="mut" style="font-size:11px">${a.n} elevi</div></td>`).join('')}<td>${(()=>{const f=CA.map((a,k)=>a.avg==null?null:a.avg*100/tests[k].max).filter(v=>v!=null);return f.length>1?dcell(Math.round(f[f.length-1]-f[0])):'<span class="mut">–</span>';})()}</td><td></td></tr></tbody></table></div>`:'<div class="mut">Încă nu există rezultate. Scanează și salvează rezultate; progresul apare după cel puțin două teste.</div>';
+  box.innerHTML=`${avgChart?`<div class="card"><b>Media notelor la fiecare test</b><div class="mut">Atinge o bulină ca să vezi testul și media.</div><div class="spark" id="avgspark" style="margin-top:6px">${avgChart}<div class="tip"></div></div></div>`:''}
+  <div class="card">
     <select id="psort"><option value="delta">Cel mai mare progres primul</option><option value="avg">După medie</option><option value="name">După nume</option></select>
     ${table}
     ${tests.length===1&&rows.length?'<div class="mut" style="margin-top:8px">Progresul apare după cel puțin două teste.</div>':''}
     <div class="mut" style="margin-top:8px">Progres = scorul ultimului test minus primul (pe scara 0–100). Medie = media tuturor testelor.</div></div>
   ${st.tests.length?`<div class="card"><b>Toate testele</b><div class="mut" style="margin-bottom:4px">Atinge un test ca să-l deschizi și să adaugi rezultate · trage spre stânga ca să-l ștergi</div>${
     st.tests.map((t,k)=>`<div class="swipe" data-k="${k}"><div class="sbg">Șterge</div><div class="srow"><div><b>${esc(t.title)}</b>${t.id===st.active?' <span class="mut">(activ)</span>':''}<div class="mut">${t.results.length} rezultate · <input type="date" class="dt" data-k="${k}" value="${dstr(t.date)}" style="width:auto;padding:2px 6px;font-size:13px"></div></div><button class="btn sm sec rn" data-k="${k}" style="margin:0">Redenumește</button></div></div>`).join('')}</div>`:''}`;
+  const asp=$('#avgspark');
+  if(asp)asp.addEventListener('click',e=>{
+    const c=e.target.closest('[data-k]');if(!c)return;
+    const k=+c.dataset.k,t=tests[k],a=CA[k],tip=asp.querySelector('.tip'),svg=asp.querySelector('svg');
+    const old=svg.querySelector('.selr');if(old)old.remove();
+    if(asp.dataset.sel===String(k)){asp.dataset.sel='';tip.classList.remove('on');return;}
+    asp.dataset.sel=String(k);
+    const r=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    r.setAttribute('class','selr');r.setAttribute('cx',c.getAttribute('cx'));r.setAttribute('cy',c.getAttribute('cy'));r.setAttribute('r','9');r.setAttribute('fill','none');r.setAttribute('stroke-width','2');r.style.stroke='var(--ink)';r.style.pointerEvents='none';svg.appendChild(r);
+    tip.innerHTML=`<span class="dot i" style="background:${scoreColor(a.avg,t.max)}"></span>${esc(t.name)} · ${fmtDate(t.date)}: media <b>${r1(a.avg)}/${t.max}</b> (${a.n} elevi)`;
+    tip.classList.add('on');
+  });
   $('#psort').value=pSort;$('#psort').onchange=e=>{pSort=e.target.value;renderProgress();};
   box.querySelectorAll('.dt').forEach(i=>{
     ['click','pointerdown'].forEach(ev=>i.addEventListener(ev,e=>e.stopPropagation()));
@@ -846,7 +1010,7 @@ const KEYOPTS=r=>r<5?['A','F']:['a','b','c'];
 const keyAsLines=()=>st.key.some(c=>c.some(Boolean))?st.key.map(c=>c.map((v,r)=>(v||'?')+(r===4?' ':'')).join('')).join('\n'):'';
 function renderKey(){
   const box=$('#key'),s=st.settings;
-  box.innerHTML=`<div class="card">
+  box.innerHTML=`${quizCardHtml()}<div class="card">
     <label class="btn">📷 Scanează o foaie completată ca barem<input type="file" accept="image/*" capture="environment" id="f-key"></label>
     <label class="btn sec">🖼️ Alege o poză din galerie<input type="file" accept="image/*" id="f-key2"></label>
     <div class="mut">Completează o foaie cu răspunsurile corecte (codul nu contează) și scaneaz-o sau alege poza ei din galerie. Poți și să scrii o listă sau să atingi căsuțele de mai jos.</div></div>
@@ -856,6 +1020,7 @@ function renderKey(){
     <button class="btn sm" id="klistgo">Aplică lista</button></div>
   <div class="card"><div class="grid3" style="margin-bottom:6px">${s.chapters.map(c=>`<b>Cap. ${esc(c)}</b>`).join('')}</div>
     <div class="grid3">${Array.from({length:10},(_,r)=>[0,1,2].map(c=>`<button class="kc" data-c="${c}" data-r="${r}">${r+1}. ${st.key[c][r]||'–'}</button>`).join('')).join('')}</div></div>`;
+  wireQuiz();
   $('#f-key').onchange=e=>onFile(e,'key');$('#f-key2').onchange=e=>onFile(e,'key');
   $('#klistgo').onclick=()=>{
     const lines=$('#klist').value.split('\n').map(l=>l.trim()).filter(Boolean);
