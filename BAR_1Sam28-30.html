@@ -47,6 +47,12 @@
   #sendBox.waiting input,#sendBox.waiting button{pointer-events:none}
   .waittxt{font-weight:bold;color:#8a5a00;margin-bottom:6px}
   #arrowDown{position:fixed;right:16px;bottom:20px;z-index:9;width:56px;height:56px;border-radius:50%;border:0;background:#2a6fdb;color:#fff;font-size:30px;box-shadow:0 2px 8px #0006}
+  .steps{margin:8px 0 8px 20px;padding:0;line-height:1.5}
+  .steps li{margin:4px 0}
+  .banner{background:#eef6ff;border:2px solid #2a6fdb;border-radius:10px;padding:10px;margin:12px 0}
+  .banner button{margin:6px 6px 0 0}
+  #sendBox textarea{width:100%;box-sizing:border-box;font-size:.9em;margin-top:6px}
+  #sendBox .big{display:block;width:100%;font-size:1.15em;padding:14px}
   .reviewnote{background:#fff7e0;border:2px solid #e0a800;border-radius:8px;padding:8px;margin:12px 0}
   #sendBox{border:2px solid #25a244;background:#f2fff4}
   #sendBox input{padding:8px;font-size:1.05em;width:100%;box-sizing:border-box;margin:6px 0}
@@ -79,7 +85,7 @@ AF | v.5 | F | 1
 La vederea taberei amonițiilor, Saul a fost cuprins de frică şi un tremur puternic i-a apucat inima.
 > La vederea taberei *filistenilor*, Saul a fost cuprins de frică şi un tremur puternic i-a apucat inima. 
 
-AF | v.5 | A | 2
+AF | v.6 | A | 2
 Saul a întrebat pe Domnul, şi Domnul nu i-a răspuns nici prin vise, nici prin Urim, nici prin proroci.
 
 AF | v.7 | F | 3
@@ -90,7 +96,7 @@ AF | v.8 | F | 4
 Atunci, Saul s-a schimbat, a luat alte haine şi a plecat cu trei oameni. Au ajuns la femeia aceea noaptea.  
 > cu *doi* oameni.
 
-AF | v.14 | A | 4
+AF | v.14 | A | 5
 El i-a zis: „Cum e la chip?” Şi ea a răspuns: „Este un bătrân care se scoală şi este învelit cu o mantie.”
 
 ABC | v.20 | a | 6
@@ -142,10 +148,10 @@ AF | v.4 | A | 3
 Dar domnitorii filistenilor au zis: „Trimite înapoi pe omul acesta, ca să se întoarcă în locul unde l-ai aşezat”
 > Dar domnitorii filistenilor s-au mâniat pe Achiş şi i-au zis: „Trimite înapoi pe omul acesta, ca să se întoarcă în locul unde l-ai aşezat, să nu se coboare cu noi pe câmpul de bătaie, ca să nu ne fie vrăjmaş în timpul luptei. Şi cum ar putea să se facă omul acesta plăcut stăpânului său decât cu capetele oamenilor noştri? 
 
-AF | v.6 | A | 4
+AF | v.7 | A | 4
 Întoarce-te dar şi mergi în pace, ca să nu faci nimic neplăcut înaintea domnitorilor filistenilor.”
 
-AF | v.6 | F | 5
+AF | v.5 | F | 5
 Nu este acesta David pentru care cântau jucând: ‘Saul şi-a bătut miile lui, Iar David, sutele lui de mii’?” 
 > Nu este acesta David pentru care cântau jucând: ‘Saul şi-a bătut miile lui, Iar David, zecile lui de mii’?” 
 
@@ -158,10 +164,11 @@ c) Afec, Ghilboa.
 
 ABC | v.2 | a | 7
 Cine a înaintat în fața oștirii filistenilor? Cine era mai la coadă?
+_________ au înaintat cu sutele şi miile lor, şi __________ lui mergeau mai la coadă, cu ________.
 > Domnii filistenilor au înaintat cu sutele şi miile lor, şi David şi oamenii lui mergeau mai la coadă, cu Achiş.
-a) Domnii filistenilor. David.
-b) David cu oamenii lui. Achiș.
-c) David cu oamenii lui. Domnii filistenilor.
+a) Domnii filistenilor. David și oamenii lui. Achiș.
+b) David și oamenii lui. Domn. Domnii filistenilor. Achiș. 
+c) Altă variantă.
 
 ABC | v.3,4 | c | 8
 De ce l-au trimis înapoi Domnii filistenilor pe David cu oamnii lui?
@@ -240,6 +247,8 @@ a) Va rămâne totdeuna o parte din armată în Țară.
 b) Partea prăzii va fi împărțită egal cu toții.
 c) Cei care nu se coborau la luptă, înaintau primii la următorul război.
 
+
+
 `;
 
 // *bold* și _italic_ (nu afectează liniile de completat "_____")
@@ -300,7 +309,7 @@ const BASE = 10, POINTS = 3;
 const TEST_TITLE = "1 Samuel 28-30";
 // Opțional: numărul tău în format internațional, fără + (ex. "40712345678"). Dacă îl lași gol,
 // elevul alege singur contactul în WhatsApp. Dacă îl pui, numărul tău devine vizibil în pagină.
-const TEACHER_PHONE = "";
+const TEACHER_PHONE = "40766233640";
 const scored = ch => !/recapitulare/i.test(ch.title);
 const score = { correct: 0, answered: 0, total: 0 };
 let scoreBar = null, scoreTxt = null;
@@ -428,32 +437,35 @@ function render(chapters, root, mode = "barem") {
         i.v.style.display = "block";
       });
       const wrong = items.filter(i => i.counts && i.q.pick !== i.q.answer);
+      wrong.forEach(i => i.card.classList.add("wrongcard"));
       const box = buildSendBox();
       root.appendChild(box);
+      const note = document.createElement("div");
+      note.className = "banner";
+      note.innerHTML = "<b>Gata! Mai ai un singur pas: trimite rezultatul profesorului.</b>" +
+        (wrong.length ? "<div style='margin-top:4px'>Ai greșit " + wrong.length + " întrebări (cu contur roșu). Poți să le citești (săgeata albastră ↓ te duce la ele) sau să trimiți direct.</div>" : "<div style='margin-top:4px'>Felicitări, ai răspuns corect la tot! 🎉</div>");
+      const goSend = document.createElement("button");
+      goSend.className = "wa";
+      goSend.style.cssText = "background:#25a244;color:#fff;border:0;border-radius:8px;font-weight:bold;padding:10px 14px";
+      goSend.textContent = "Trimite rezultatul ↓";
+      goSend.onclick = () => box.scrollIntoView({ behavior: "smooth", block: "center" });
+      note.appendChild(goSend);
+      root.insertBefore(note, scoreBar.nextSibling);
       window.scrollTo(0, 0);
       if (!wrong.length) return;
-      let left = wrong.length;
-      box.classList.add("waiting");
-      const wait = document.createElement("div");
-      wait.className = "waittxt";
-      wait.textContent = "Uită-te unde ai greșit și ține apăsat „Am înțeles” la fiecare răspuns greșit.";
-      box.prepend(wait);
-      const note = document.createElement("div");
-      note.className = "reviewnote";
-      note.textContent = "Ai greșit " + wrong.length + " întrebări (sau le-ai lăsat goale). Citește răspunsul corect la fiecare și ține apăsat „Am înțeles” 3 secunde. Săgeata ↓ te duce la următorul răspuns greșit.";
-      root.insertBefore(note, scoreBar.nextSibling);
+      // săgeata albastră ↓: te duce la următoarea întrebare greșită pe care nu ai confirmat-o încă
+      const nextWrong = () => wrong.find(i => !i.acked);
       arrow = document.createElement("button");
       arrow.id = "arrowDown";
       arrow.textContent = "↓";
       document.body.appendChild(arrow);
-      const nextWrong = () => wrong.find(i => !i.acked);
       arrow.onclick = () => {
         const n = nextWrong();
         (n ? n.card : box).scrollIntoView({ behavior: "smooth", block: "center" });
         if (!n) arrow.remove();
       };
+      // la fiecare greșeală: ține apăsat 3 secunde (gri -> verde); nu e obligatoriu ca să poți trimite
       wrong.forEach(i => {
-        i.card.classList.add("wrongcard");
         const wrap = document.createElement("div");
         wrap.className = "ackwrap";
         wrap.innerHTML = '<div class="acktxt">Citește cu atenție și uită-te cum e răspunsul corect.</div>';
@@ -476,11 +488,7 @@ function render(chapters, root, mode = "barem") {
             ack.querySelector(".lbl").textContent = "✓ Am înțeles";
             i.card.classList.remove("wrongcard");
             wrap.querySelector(".acktxt").remove();
-            if (--left === 0) {
-              box.classList.remove("waiting");
-              wait.remove();
-              arrow.onclick();              // la final te duce la „Trimite”
-            }
+            if (!nextWrong()) arrow.onclick();   // la final te duce la „Trimite”
           }, 3000);
         };
         ack.addEventListener("pointerdown", start);
@@ -519,14 +527,31 @@ function buildSendBox() {
   const box = document.createElement("div");
   box.className = "card";
   box.id = "sendBox";
-  box.innerHTML = `<b>Trimite rezultatul</b>
+  const direct = !!TEACHER_PHONE;
+  box.innerHTML = `<b style="font-size:1.1em">📤 Trimite rezultatul profesorului</b>
+    <ol class="steps">
+      <li>Scrie mai jos <b>numele și prenumele</b> tău.</li>
+      <li>Apasă butonul verde <b>Trimite pe WhatsApp</b>.</li>
+      <li>${direct ? "Se deschide conversația cu profesorul" : "Se deschide WhatsApp: <b>alege conversația cu profesorul</b>"}, cu mesajul gata scris.
+          <b>Nu modifica mesajul</b> — doar apasă săgeata de trimitere din WhatsApp.</li>
+    </ol>
     <input id="sendName" placeholder="Nume și prenume" autocomplete="name">
-    <button class="wa" id="sendWa">Trimite pe WhatsApp</button>
-    <button id="sendCopy">Copiază mesajul</button>
-    <div class="msg" id="sendMsg">Scrie-ți numele, apoi apasă „Trimite pe WhatsApp” și alege contactul profesorului.</div>`;
+    <button class="wa big" id="sendWa">Trimite pe WhatsApp</button>
+    <div class="msg" id="sendMsg"></div>
+    <details style="margin-top:8px"><summary class="msg">Nu merge? Trimite manual</summary>
+      <button id="sendCopy" style="margin-top:6px">Copiază mesajul</button>
+      <div class="msg">După copiere: deschide WhatsApp, intră în conversația cu profesorul, ține apăsat în caseta de mesaj, alege „Lipește” și trimite.</div>
+      <textarea id="sendPrev" rows="4" readonly></textarea>
+    </details>`;
+  const nameEl = box.querySelector("#sendName"), prev = box.querySelector("#sendPrev"), msgEl = box.querySelector("#sendMsg");
+  const refresh = () => { prev.value = buildMessage(nameEl.value.trim() || "(numele tău)"); };
+  nameEl.addEventListener("input", refresh);
+  refresh();
   const check = () => {
-    const name = box.querySelector("#sendName").value.trim();
-    if (!name) { box.querySelector("#sendMsg").textContent = "Scrie mai întâi numele."; box.querySelector("#sendName").focus(); return null; }
+    const name = nameEl.value.trim();
+    if (!name) { msgEl.textContent = "⚠️ Scrie mai întâi numele tău."; nameEl.focus(); return null; }
+    if (name.split(/\s+/).length < 2 &&
+        !confirm("Ai scris un singur cuvânt. Scrie numele și prenumele ca să te recunoască profesorul. Trimiți oricum?")) { nameEl.focus(); return null; }
     if (score.answered < score.total &&
         !confirm("Mai ai " + (score.total - score.answered) + " întrebări fără răspuns. Trimiți oricum?")) return null;
     return buildMessage(name);
@@ -537,11 +562,12 @@ function buildSendBox() {
     a.href = "https://wa.me/" + TEACHER_PHONE + "?text=" + encodeURIComponent(msg);
     a.target = "_blank"; a.rel = "noopener";
     document.body.appendChild(a); a.click(); a.remove();
-    box.querySelector("#sendMsg").textContent =
-      "Dacă WhatsApp nu s-a deschis, apasă „Copiază mesajul” și lipește-l în conversația cu profesorul.";
+    msgEl.textContent = "✅ Acum ești în WhatsApp? Apasă acolo săgeata de trimitere. Dacă nu s-a deschis WhatsApp, folosește „Nu merge? Trimite manual”.";
   };
   box.querySelector("#sendCopy").onclick = e => {
-    const msg = check(); if (msg) copyText(msg, e.target);
+    const msg = check(); if (!msg) return;
+    copyText(msg, e.target);
+    msgEl.textContent = "📋 Mesaj copiat. Deschide WhatsApp, intră la profesor, lipește mesajul și trimite.";
   };
   return box;
 }
@@ -661,4 +687,3 @@ openTab(startTab());
 </script>
 </body>
 </html>
-
