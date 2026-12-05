@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barem activ</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:700px;margin:0 auto;padding:12px}
+  .card{border:1px solid #ccc;border-radius:10px;padding:12px;margin:10px 0}
+  .nota{background:#fff8dc}
+  .opt{padding:4px 8px;margin:3px 0;border-radius:6px;border:2px solid transparent}
+  .opt.wrong{background:#ffd9d9;border-color:#d62828;color:#8a1111}
+  .opt.correct.false{background:#ffd9d9;border-color:#d62828}
+  .opt.correct.false::before{color:#d62828}
+  .opt.correct{background:#b6f2b0;font-weight:bold;font-size:1.15em;
+    border:2px solid #2e9e2e;padding:8px 10px}
+  .opt.correct::before{content:"✔ ";color:#1c7a1c}
+  .verse{background:#eef6ff;border-left:5px solid #2a6fdb;border-radius:6px;
+    color:#123;font-size:1.05em;margin-top:10px;padding:10px 12px;display:none}
+  button{margin-top:8px;padding:6px 12px;font-size:1em}
+  a{color:#1a5fd0;font-weight:bold}
+  .tab{margin:0 6px 0 0;border:1px solid #2a6fdb;background:#fff;color:#2a6fdb;border-radius:8px}
+  .tab.active{background:#2a6fdb;color:#fff}
+  .opt.pick{cursor:pointer;border-color:#ddd}
+  .opt.pick:not(.correct):not(.wrong):hover{background:#f0f4ff}
+  #admin input{padding:6px;font-size:1em;margin-right:6px}
+  #admin textarea{width:100%;box-sizing:border-box;font-family:monospace;font-size:1.1em;margin-top:8px}
+  #admin code{font-size:1.15em}
+  .scorebar{position:sticky;top:0;z-index:5;background:#fff;border:2px solid #2a6fdb;
+    border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:bold}
+  .scorebar.final{background:#eef6ff;font-size:1.15em}
+  .scorebar button{margin-top:0}
+  .opt.sel{background:#e3edff;border-color:#2a6fdb}
+  .opt.sel::before{content:"● ";color:#2a6fdb}
+  .opt.pick.locked{cursor:default}
+  .ack{display:block;margin-top:8px;padding:10px 14px;font-weight:bold;border:0;border-radius:8px;background:#d5d8dc;color:#333}
+  .ack[disabled]{background:#d5d8dc;opacity:1}
+  .ack.holding,.ack.done{color:#fff}
+  .bigbtn{display:block;width:100%;margin:16px 0;padding:14px;font-size:1.1em;font-weight:bold;border:0;border-radius:10px;background:#25a244;color:#fff}
+  .card.wrongcard{box-shadow:0 0 0 3px #d62828;border-color:#d62828}
+  .ackwrap{margin-top:10px}
+  .acktxt{font-size:.95em;color:#555;margin-bottom:4px}
+  .ack{position:relative;overflow:hidden;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .ack .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#1c9a3a;transition:width 0s}
+  .ack.holding .fill{width:100%;transition:width 3s linear}
+  .ack .lbl{position:relative}
+  #sendBox.waiting{opacity:.4}
+  #sendBox.waiting input,#sendBox.waiting button{pointer-events:none}
+  .waittxt{font-weight:bold;color:#8a5a00;margin-bottom:6px}
+  #arrowDown{position:fixed;right:16px;bottom:20px;z-index:9;width:56px;height:56px;border-radius:50%;border:0;background:#2a6fdb;color:#fff;font-size:30px;box-shadow:0 2px 8px #0006}
+  .steps{margin:8px 0 8px 20px;padding:0;line-height:1.5}
+  .steps li{margin:4px 0}
+  .banner{background:#eef6ff;border:2px solid #2a6fdb;border-radius:10px;padding:10px;margin:12px 0}
+  .banner button{margin:6px 6px 0 0}
+  #sendBox textarea{width:100%;box-sizing:border-box;font-size:.9em;margin-top:6px}
+  #sendBox .big{display:block;width:100%;font-size:1.15em;padding:14px}
+  .reviewnote{background:#fff7e0;border:2px solid #e0a800;border-radius:8px;padding:8px;margin:12px 0}
+  #sendBox{border:2px solid #25a244;background:#f2fff4}
+  #sendBox input{padding:8px;font-size:1.05em;width:100%;box-sizing:border-box;margin:6px 0}
+  #sendBox .wa{background:#25a244;color:#fff;border:0;border-radius:8px;font-weight:bold;padding:10px 14px}
+  #sendBox .msg{font-size:.9em;color:#555;margin-top:6px}
+</style>
+</head>
+<body>
+
+<div id="tabs">
+  <button id="tabBarem" class="tab active">Barem</button>
+  <button id="tabTest" class="tab">Test</button>
+  <button id="tabAdmin" class="tab">Admin</button>
+</div>
+
+<div id="myText"></div>
+<div id="test" style="display:none"></div>
+<div id="admin" style="display:none"></div>
+
+<script>
+// Format: TIP | verset | răspuns | ordine
+// TIP = AF, ABC sau NOTA. Capitol nou = linie care începe cu "# ".
+// Întrebările se separă printr-o linie goală.
+let text = "";   // textul testului: se încarcă din teste/<nume>.txt (vezi start() la sfârșit)
+
+// *bold* și _italic_ (nu afectează liniile de completat "_____")
+// + linkuri: [text](https://...) sau un link simplu https://...
+function fmt(s) {
+  const links = [];
+  const keep = h => "\u0001" + (links.push(h) - 1) + "\u0002";
+  const a = (u, t) =>
+    keep(`<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`);
+  // linkurile se scot întâi, ca "_" din URL să nu devină italic
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, t, u) => a(u, t));
+  s = s.replace(/(?<![\w"=\u0001])(https?:\/\/[^\s<)]+)/g, (m, u) =>
+    a(u, /youtu\.?be/.test(u) ? "▶ Video YouTube" : u));
+  s = s
+    .replace(/(?<![*\w])\*([^*\s][^*]*?)\*(?![*\w])/g, "<b>$1</b>")
+    .replace(/(?<![_\w])_([^_\s][^_]*?)_(?![_\w])/g, "<i>$1</i>");
+  return s.replace(/\u0001(\d+)\u0002/g, (m, i) => links[i]);
+}
+
+function parse(text) {
+  return text.split(/^# /m).filter(s => s.trim()).map(block => {
+    const [title, ...rest] = block.split("\n");
+    const questions = rest.join("\n").split(/\n\s*\n/)
+      .map(q => q.trim()).filter(Boolean).map(q => {
+        const lines = q.split("\n");
+        const [type, verse = "", answer = "", order = ""] =
+          lines[0].split("|").map(s => s.trim());
+        const options = [], body = [], verseLines = [];
+        lines.slice(1).forEach(l => {
+          const m = l.match(/^([abc])\)\s*(.*)/i);
+          if (l.startsWith(">")) verseLines.push(l.slice(1).trim());
+          else if (m) options.push({ k: m[1].toLowerCase(), t: m[2] });
+          else body.push(l);
+        });
+        if (type === "AF")
+          options.push({ k: "a", t: "Adevărat" }, { k: "f", t: "Fals" });
+        const o = parseInt(order);
+        return {
+          type, verse,
+          verseText: verseLines.join(" "),
+          answer: answer.toLowerCase(),
+          order: isNaN(o) ? null : o,
+          text: body.join("<br>"),
+          options
+        };
+      })
+      .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+    return { title: title.trim(), questions };
+  });
+}
+
+// ===== SCOR (doar în fila Test) =====
+// Scor = BASE + POINTS × răspunsuri corecte → cu 30 de întrebări: de la 10 la 100.
+// Capitolele cu "recapitulare" în titlu nu se punctează.
+const BASE = 10, POINTS = 3;
+// ===== TRIMITEREA REZULTATULUI (WhatsApp) =====
+// Titlul testului (linia „@titlu: ...” din fișierul .txt) trebuie să fie IDENTIC cu titlul testului din aplicația Test Fulger.
+let TEST_TITLE = "";   // vine din linia „@titlu: ...” a fișierului testului
+// Opțional: numărul tău în format internațional, fără + (ex. "40712345678"). Dacă îl lași gol,
+// elevul alege singur contactul în WhatsApp. Dacă îl pui, numărul tău devine vizibil în pagină.
+const TEACHER_PHONE = "";
+const scored = ch => !/recapitulare/i.test(ch.title);
+const score = { correct: 0, answered: 0, total: 0 };
+let scoreBar = null, scoreTxt = null;
+
+function updateScore() {
+  if (!scoreBar) return;
+  const now = BASE + POINTS * score.correct;
+  const max = BASE + POINTS * score.total;
+  if (!score.revealed) {          // în timpul testului nu se arată nota
+    scoreBar.classList.remove("final");
+    scoreTxt.textContent = "Răspunsuri: " + score.answered + "/" + score.total;
+    return;
+  }
+  scoreBar.classList.add("final");
+  scoreTxt.textContent = "Scor final: " + now + " / " + max + "  ·  Corecte: " + score.correct + "/" + score.total;
+}
+
+function render(chapters, root, mode = "barem") {
+  root.innerHTML = "";
+  if (mode === "test") { if (arrow) arrow.remove(); arrow = null; }
+  if (mode === "test") {
+    chapters.forEach(ch => ch.questions.forEach(q => { delete q.pick; }));
+    score.correct = 0;
+    score.answered = 0;
+    score.revealed = false;
+    score.total = chapters.reduce((t, ch) =>
+      t + (scored(ch) ? ch.questions.filter(q => q.type !== "NOTA").length : 0), 0);
+    scoreBar = document.createElement("div");
+    scoreBar.className = "scorebar";
+    scoreTxt = document.createElement("span");
+    const again = document.createElement("button");
+    again.textContent = "Reia testul";
+    again.style.marginLeft = "12px";
+    again.onclick = () => { render(chapters, root, "test"); setLock(true); window.scrollTo(0, 0); };
+    scoreBar.append(scoreTxt, again);
+    root.appendChild(scoreBar);
+    updateScore();
+  }
+  const items = [];
+  let locked = false;
+  chapters.forEach(ch => {
+    const h = document.createElement("h2");
+    h.textContent = ch.title + (mode === "test" && !scored(ch) ? " — nepunctat" : "");
+    root.appendChild(h);
+    let n = 0;
+    ch.questions.forEach(q => {
+      const card = document.createElement("div");
+      card.className = "card" + (q.type === "NOTA" ? " nota" : "");
+      if (q.type === "NOTA") {
+        card.innerHTML = fmt(q.text);
+        root.appendChild(card);
+        return;
+      }
+      n++;
+      card.innerHTML = `<b>${q.order ?? n}.</b> ${fmt(q.text)}`;
+      q.options.forEach(o => {
+        const d = document.createElement("div");
+        d.className = "opt" + (mode === "test" ? " pick" : "");
+        d.dataset.k = o.k;
+        d.innerHTML = (q.type === "ABC" ? o.k + ") " : "") + fmt(o.t);
+        card.appendChild(d);
+      });
+      const v = document.createElement("div");
+      v.className = "verse";
+      v.innerHTML = `<b>${q.verse}</b>` + (q.verseText ? ` — ${fmt(q.verseText)}` : "");
+
+      if (mode === "test") {
+        // TEST: alegi o variantă (o poți schimba până apeși „Am terminat”); nu se arată nimic
+        const opts = [...card.querySelectorAll(".opt")];
+        const it = { q, card, opts, v, counts: scored(ch) };
+        items.push(it);
+        opts.forEach(d => d.onclick = () => {
+          if (locked) return;
+          q.pick = d.dataset.k;
+          opts.forEach(x => x.classList.toggle("sel", x === d));
+          score.answered = items.filter(i => i.counts && i.q.pick).length;
+          updateScore();
+        });
+        card.append(v);
+        root.appendChild(card);
+        return;
+      }
+
+      const btn = document.createElement("button");
+      btn.textContent = "Arată răspunsul";
+      btn.onclick = () => {
+        const show = !btn.dataset.on;
+        btn.dataset.on = show ? "1" : "";
+        btn.textContent = show ? "Ascunde răspunsul" : "Arată răspunsul";
+        v.style.display = show ? "block" : "none";
+        card.querySelectorAll(".opt").forEach(o => {
+          const ok = o.dataset.k === q.answer;
+          o.classList.toggle("correct", show && ok);
+          // A/F: când răspunsul e Fals, bordura e roșie
+          o.classList.toggle("false", show && ok && q.type === "AF" && q.answer === "f");
+          // ABC: cele 2 variante greșite apar în roșu
+          o.classList.toggle("wrong", show && !ok && q.type === "ABC");
+        });
+      };
+      card.append(btn, v);
+      root.appendChild(card);
+    });
+  });
+  if (mode === "test") {
+    const fin = document.createElement("button");
+    fin.className = "bigbtn";
+    fin.textContent = "Am terminat";
+    root.appendChild(fin);
+    fin.onclick = () => {
+      if (score.answered < score.total)
+        alert("Nu ai răspuns la toate întrebările (" + score.answered + "/" + score.total + "). Cele fără răspuns se numără greșite.");
+      locked = true;
+      fin.remove();
+      score.correct = items.filter(i => i.counts && i.q.pick === i.q.answer).length;
+      score.revealed = true;
+      updateScore();
+      setLock(false);                       // baremul se deblochează după terminare
+      items.forEach(i => {
+        i.opts.forEach(o => {
+          o.classList.add("locked");
+          o.classList.remove("sel");
+          if (o.dataset.k === i.q.answer) o.classList.add("correct");
+          else if (o.dataset.k === i.q.pick) o.classList.add("wrong");
+        });
+        i.v.style.display = "block";
+      });
+      const wrong = items.filter(i => i.counts && i.q.pick !== i.q.answer);
+      wrong.forEach(i => i.card.classList.add("wrongcard"));
+      const box = buildSendBox();
+      root.appendChild(box);
+      const note = document.createElement("div");
+      note.className = "banner";
+      note.innerHTML = "<b>Gata! Mai ai un singur pas: trimite rezultatul profesorului.</b>" +
+        (wrong.length ? "<div style='margin-top:4px'>Ai greșit " + wrong.length + " întrebări (cu contur roșu). Poți să le citești (săgeata albastră ↓ te duce la ele) sau să trimiți direct.</div>" : "<div style='margin-top:4px'>Felicitări, ai răspuns corect la tot! 🎉</div>");
+      const goSend = document.createElement("button");
+      goSend.className = "wa";
+      goSend.style.cssText = "background:#25a244;color:#fff;border:0;border-radius:8px;font-weight:bold;padding:10px 14px";
+      goSend.textContent = "Trimite rezultatul ↓";
+      goSend.onclick = () => box.scrollIntoView({ behavior: "smooth", block: "center" });
+      note.appendChild(goSend);
+      root.insertBefore(note, scoreBar.nextSibling);
+      window.scrollTo(0, 0);
+      if (!wrong.length) return;
+      // săgeata albastră ↓: te duce la următoarea întrebare greșită pe care nu ai confirmat-o încă
+      const nextWrong = () => wrong.find(i => !i.acked);
+      arrow = document.createElement("button");
+      arrow.id = "arrowDown";
+      arrow.textContent = "↓";
+      document.body.appendChild(arrow);
+      arrow.onclick = () => {
+        const n = nextWrong();
+        (n ? n.card : box).scrollIntoView({ behavior: "smooth", block: "center" });
+        if (!n) arrow.remove();
+      };
+      // la fiecare greșeală: ține apăsat 3 secunde (gri -> verde); nu e obligatoriu ca să poți trimite
+      wrong.forEach(i => {
+        const wrap = document.createElement("div");
+        wrap.className = "ackwrap";
+        wrap.innerHTML = '<div class="acktxt">Citește răspunsul corect, apoi ține apăsat butonul.</div>';
+        const ack = document.createElement("button");
+        ack.className = "ack";
+        ack.innerHTML = '<span class="fill"></span><span class="lbl">Am înțeles</span>';
+        let timer = null;
+        const stop = () => { clearTimeout(timer); timer = null; if (!i.acked) ack.classList.remove("holding"); };
+        const start = e => {
+          if (i.acked || timer) return;
+          e.preventDefault();
+          ack.classList.add("holding");
+          timer = setTimeout(() => {
+            timer = null;
+            i.acked = true;
+            ack.disabled = true;
+            ack.classList.remove("holding");
+            ack.classList.add("done");
+            ack.querySelector(".fill").style.width = "100%";
+            ack.querySelector(".lbl").textContent = "✓ Am înțeles";
+            i.card.classList.remove("wrongcard");
+            wrap.querySelector(".acktxt").remove();
+            if (!nextWrong()) arrow.onclick();   // la final te duce la „Trimite”
+          }, 3000);
+        };
+        ack.addEventListener("pointerdown", start);
+        ["pointerup", "pointerleave", "pointercancel"].forEach(ev => ack.addEventListener(ev, stop));
+        ack.addEventListener("contextmenu", e => e.preventDefault());
+        wrap.appendChild(ack);
+        i.card.appendChild(wrap);
+      });
+    };
+  }
+}
+
+function setLock(on) {                       // cât timp se dă testul, tabul Barem e blocat
+  const t = document.getElementById("tabBarem");
+  t.disabled = on;
+  t.style.opacity = on ? ".4" : "";
+}
+let arrow = null;
+
+// Mesajul: o linie pentru oameni + o linie "TF|titlu|nume|răspunsuri capitol 1|capitol 2|capitol 3"
+// pe care o citește aplicația Test Fulger. Răspunsurile: A/F cu majuscule, a/b/c cu litere mici, "-" = fără răspuns.
+function buildMessage(name) {
+  const parts = chapters.filter(scored).map(ch => {
+    const qs = ch.questions.filter(q => q.type !== "NOTA");
+    const af = qs.filter(q => q.type === "AF").map(q => q.pick ? q.pick.toUpperCase() : "-").join("");
+    const abc = qs.filter(q => q.type === "ABC").map(q => q.pick ? q.pick.toLowerCase() : "-").join("");
+    return af + " " + abc;
+  });
+  const clean = name.replace(/[|\n\r]+/g, " ").replace(/\s+/g, " ").trim();
+  const now = BASE + POINTS * score.correct, max = BASE + POINTS * score.total;
+  return "📝 " + TEST_TITLE + "\n" + clean + ": " + now + "/" + max +
+    "\nTF|" + TEST_TITLE + "|" + clean + "|" + parts.join("|");
+}
+
+function buildSendBox() {
+  const box = document.createElement("div");
+  box.className = "card";
+  box.id = "sendBox";
+  const direct = !!TEACHER_PHONE;
+  box.innerHTML = `<b style="font-size:1.1em">📤 Trimite rezultatul profesorului</b>
+    <ol class="steps">
+      <li>Scrie mai jos <b>numele și prenumele</b> tău.</li>
+      <li>Apasă butonul verde <b>Trimite pe WhatsApp</b>.</li>
+      <li>${direct ? "Se deschide conversația cu profesorul" : "Se deschide WhatsApp: <b>alege conversația cu profesorul</b>"}, cu mesajul gata scris.
+          <b>Nu modifica mesajul</b> — doar apasă săgeata de trimitere din WhatsApp.</li>
+    </ol>
+    <input id="sendName" placeholder="Nume și prenume" autocomplete="name">
+    <button class="wa big" id="sendWa">Trimite pe WhatsApp</button>
+    <div class="msg" id="sendMsg"></div>
+    <details style="margin-top:8px"><summary class="msg">Nu merge? Trimite manual</summary>
+      <button id="sendCopy" style="margin-top:6px">Copiază mesajul</button>
+      <div class="msg">După copiere: deschide WhatsApp, intră în conversația cu profesorul, ține apăsat în caseta de mesaj, alege „Lipește” și trimite.</div>
+      <textarea id="sendPrev" rows="4" readonly></textarea>
+    </details>`;
+  const nameEl = box.querySelector("#sendName"), prev = box.querySelector("#sendPrev"), msgEl = box.querySelector("#sendMsg");
+  const refresh = () => { prev.value = buildMessage(nameEl.value.trim() || "(numele tău)"); };
+  nameEl.addEventListener("input", refresh);
+  refresh();
+  const check = () => {
+    const name = nameEl.value.trim();
+    if (!name) { msgEl.textContent = "⚠️ Scrie mai întâi numele tău."; nameEl.focus(); return null; }
+    if (name.split(/\s+/).length < 2 &&
+        !confirm("Ai scris un singur cuvânt. Scrie numele și prenumele ca să te recunoască profesorul. Trimiți oricum?")) { nameEl.focus(); return null; }
+    if (score.answered < score.total &&
+        !confirm("Mai ai " + (score.total - score.answered) + " întrebări fără răspuns. Trimiți oricum?")) return null;
+    return buildMessage(name);
+  };
+  box.querySelector("#sendWa").onclick = () => {
+    const msg = check(); if (!msg) return;
+    const a = document.createElement("a");
+    a.href = "https://wa.me/" + TEACHER_PHONE + "?text=" + encodeURIComponent(msg);
+    a.target = "_blank"; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    msgEl.textContent = "✅ Acum ești în WhatsApp? Apasă acolo săgeata de trimitere. Dacă nu s-a deschis WhatsApp, folosește „Nu merge? Trimite manual”.";
+  };
+  box.querySelector("#sendCopy").onclick = e => {
+    const msg = check(); if (!msg) return;
+    copyText(msg, e.target);
+    msgEl.textContent = "📋 Mesaj copiat. Deschide WhatsApp, intră la profesor, lipește mesajul și trimite.";
+  };
+  return box;
+}
+
+let chapters = [];
+
+// ================= ADMIN =================
+// Codul tău pentru fila Admin: schimbă-l aici.
+const ADMIN_CODE = "260609";
+
+// ex. "AFFAA bacac": A/F cu majuscule, apoi a/b/c cu litere mici, în ordinea afișată
+function keyOf(ch) {
+  const qs = ch.questions.filter(q => q.type !== "NOTA");
+  const af = qs.filter(q => q.type === "AF").map(q => q.answer.toUpperCase()).join("");
+  const abc = qs.filter(q => q.type === "ABC").map(q => q.answer.toLowerCase()).join("");
+  return (af + " " + abc).trim();
+}
+
+function copyText(t, btn) {
+  const old = btn.textContent;
+  const done = () => { btn.textContent = "Copiat ✔"; setTimeout(() => btn.textContent = old, 1500); };
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove(); done();
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, fallback);
+  else fallback();
+}
+
+const adminBox = document.getElementById("admin");
+
+function showKey() {
+  adminBox.innerHTML = "";
+  const lines = chapters.map(keyOf);
+  const full = "BAREM COMPLET:\n" + lines.join("\n");
+  const ta = document.createElement("textarea");
+  ta.readOnly = true; ta.rows = lines.length + 1; ta.value = full;
+  const all = document.createElement("button");
+  all.textContent = "Copiază tot";
+  all.onclick = () => copyText(full, all);
+  adminBox.append(ta, all);
+  // textul testului: pentru importul în aplicația Test Fulger sau ca să-l citești
+  const plain = chapters.map(ch => {
+    let n = 0;
+    return ch.title + "\n" + ch.questions.map(q => {
+      if (q.type === "NOTA") return q.text.replace(/<br>/g, "\n");
+      n++;
+      return (q.order ?? n) + ". " + q.text.replace(/<br>/g, "\n") +
+        (q.type === "ABC" ? "\n" + q.options.map(o => o.k + ") " + o.t).join("\n") : "");
+    }).join("\n\n");
+  }).join("\n\n\n");
+  const tbox = document.createElement("div");
+  tbox.className = "card";
+  tbox.innerHTML = "<b>Textul testului</b><div style='font-size:.9em;color:#666;margin:4px 0'>Prima variantă se lipește în aplicația Test Fulger (Barem → Testul din pagina ta). A doua e doar întrebările, ca să le citești.</div>";
+  const c1 = document.createElement("button");
+  c1.textContent = "Copiază testul (pentru aplicație)";
+  c1.onclick = () => copyText("@titlu: " + TEST_TITLE + "\n" + text, c1);
+  const c2 = document.createElement("button");
+  c2.textContent = "Copiază întrebările";
+  c2.style.marginLeft = "6px";
+  c2.onclick = () => copyText(plain, c2);
+  tbox.append(c1, c2);
+  adminBox.appendChild(tbox);
+  const st = document.createElement("div");
+  st.className = "card";
+  st.innerHTML = `<b>Pagina de start</b> (în acest browser)<br>
+    <select id="startSel"><option value="">Implicit (${START_TAB})</option><option value="test">Test primul</option><option value="barem">Barem primul</option></select>
+    <div style="font-size:.85em;color:#666;margin-top:6px">Pentru toți elevii: schimbă <code>START_TAB</code> în fișier sau trimite linkul cu <code>?tab=barem</code> / <code>?tab=test</code>.</div>`;
+  adminBox.appendChild(st);
+  const sel = st.querySelector("#startSel");
+  try { sel.value = localStorage.getItem("startTab") || ""; } catch (e) {}
+  sel.onchange = () => { try { sel.value ? localStorage.setItem("startTab", sel.value) : localStorage.removeItem("startTab"); } catch (e) {} };
+  chapters.forEach((ch, i) => {
+    const row = document.createElement("div");
+    row.className = "card";
+    row.innerHTML = `<b>${ch.title}</b>: <code>${lines[i]}</code> `;
+    const b = document.createElement("button");
+    b.textContent = "Copiază";
+    b.onclick = () => copyText(lines[i], b);
+    row.appendChild(b);
+    // lista detaliată: număr, răspuns, verset
+    const det = document.createElement("div");
+    det.style.marginTop = "8px";
+    det.innerHTML = ch.questions.filter(q => q.type !== "NOTA").map((q, k) =>
+      `${q.order ?? k + 1}. <b>${q.type === "AF" ? q.answer.toUpperCase() : q.answer}</b> <span style="color:#666">${q.verse}</span>`
+    ).join("<br>");
+    row.appendChild(det);
+    adminBox.appendChild(row);
+  });
+}
+
+function buildAdmin() {
+  adminBox.innerHTML = "";
+  const inp = document.createElement("input");
+  inp.type = "password";
+  inp.placeholder = "Codul tău";
+  const go = document.createElement("button");
+  go.textContent = "Deschide";
+  const msg = document.createElement("div");
+  msg.style.marginTop = "10px";
+  go.onclick = () => {
+    if (inp.value === ADMIN_CODE) showKey();
+    else msg.textContent = "Cod greșit.";
+  };
+  inp.onkeydown = e => { if (e.key === "Enter") go.click(); };
+  adminBox.append(inp, go, msg);
+  inp.focus();
+}
+
+function openTab(which) {
+  document.getElementById("myText").style.display = which === "barem" ? "" : "none";
+  document.getElementById("test").style.display = which === "test" ? "" : "none";
+  adminBox.style.display = which === "admin" ? "" : "none";
+  document.getElementById("tabBarem").classList.toggle("active", which === "barem");
+  document.getElementById("tabTest").classList.toggle("active", which === "test");
+  document.getElementById("tabAdmin").classList.toggle("active", which === "admin");
+  if (which === "admin") buildAdmin();
+  if (which === "test" && !score.revealed) setLock(true);
+}
+// ===== FILA DE START =====
+// Ce se deschide primul: "test" sau "barem". Schimbi valoarea de mai jos în fișier ca să fie valabilă pentru toată lumea.
+// Variante fără să modifici fișierul: link cu ?tab=barem sau ?tab=test (are prioritate), sau
+// selectorul din fila Admin (rămâne salvat doar în browserul în care îl setezi).
+const START_TAB = "test";
+function startTab() {
+  const ok = v => v === "test" || v === "barem" ? v : null;
+  let u = null, s = null;
+  try { u = ok(new URLSearchParams(location.search).get("tab")); } catch (e) {}
+  try { s = ok(localStorage.getItem("startTab")); } catch (e) {}
+  return u || s || START_TAB;
+}
+document.getElementById("tabBarem").onclick = () => { if (!document.getElementById("tabBarem").disabled) openTab("barem"); };
+document.getElementById("tabTest").onclick = () => openTab("test");
+document.getElementById("tabAdmin").onclick = () => openTab("admin");
+
+// ===== ÎNCĂRCAREA TESTULUI =====
+// Linkul elevului: test.html?test=28-30  →  se încarcă teste/28-30.txt
+// (opțional &v=2 ca să ocolești memoria browserului după ce ai modificat fișierul; ?tab=barem deschide Baremul primul)
+const TESTS_DIR = "teste/";
+function parseHeader(raw) {       // liniile „@cheie: valoare” de la începutul fișierului
+  const o = {};
+  raw.replace(/^@(\w+)\s*:\s*(.*)$/gm, (m, k, v) => { o[k.toLowerCase()] = v.trim(); return m; });
+  return o;
+}
+function showProblem(msg) {
+  ["myText", "test"].forEach(id => {
+    document.getElementById(id).innerHTML = '<div class="card"><b>' + msg + "</b></div>";
+  });
+}
+async function start() {
+  openTab(startTab());
+  const name = new URLSearchParams(location.search).get("test");
+  if (!name) { showProblem("Deschide linkul primit de la profesor (are la final ?test=…)."); return; }
+  if (!/^[\w.-]+$/.test(name)) { showProblem("Linkul testului nu e valid."); return; }
+  showProblem("Se încarcă testul…");
+  try {
+    const v = new URLSearchParams(location.search).get("v");
+    const r = await fetch(TESTS_DIR + name + ".txt" + (v ? "?v=" + encodeURIComponent(v) : ""), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const raw = await r.text();
+    const head = parseHeader(raw);
+    text = raw.replace(/^@.*$/gm, "");
+    TEST_TITLE = head.titlu || name;
+    chapters = parse(text);
+    if (!chapters.length) throw new Error("gol");
+    document.title = TEST_TITLE;
+    render(chapters, document.getElementById("myText"), "barem");
+    render(chapters, document.getElementById("test"), "test");
+    openTab(startTab());
+  } catch (e) {
+    showProblem("Nu am putut încărca testul „" + name + "”. Verifică linkul sau încearcă din nou. " +
+      "(Pagina trebuie deschisă de pe site, nu direct din fișier.)");
+  }
+}
+start();
+</script>
+</body>
+</html>
