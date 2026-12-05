@@ -33,12 +33,13 @@
   .opt.sel{background:#e3edff;border-color:#2a6fdb}
   .opt.sel::before{content:"● ";color:#2a6fdb}
   .opt.pick.locked{cursor:default}
-  .ack{display:block;margin-top:8px;padding:10px 14px;font-weight:bold;border:0;border-radius:8px;background:#2a6fdb;color:#fff}
-  .ack[disabled]{background:#9bb;opacity:.7}
+  .ack{display:block;margin-top:8px;padding:10px 14px;font-weight:bold;border:0;border-radius:8px;background:#d5d8dc;color:#333}
+  .ack[disabled]{background:#d5d8dc;opacity:1}
+  .ack.holding,.ack.done{color:#fff}
   .bigbtn{display:block;width:100%;margin:16px 0;padding:14px;font-size:1.1em;font-weight:bold;border:0;border-radius:10px;background:#25a244;color:#fff}
   .card.wrongcard{box-shadow:0 0 0 3px #d62828;border-color:#d62828}
   .ackwrap{margin-top:10px}
-  .acktxt{font-size:.95em;color:#8a1111;margin-bottom:4px;font-weight:bold}
+  .acktxt{font-size:.95em;color:#555;margin-bottom:4px}
   .ack{position:relative;overflow:hidden;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   .ack .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#1c9a3a;transition:width 0s}
   .ack.holding .fill{width:100%;transition:width 3s linear}
@@ -77,7 +78,6 @@
 // TIP = AF, ABC sau NOTA. Capitol nou = linie care începe cu "# ".
 // Întrebările se separă printr-o linie goală.
 const text = `
-
 
 # Capitolul 28
 
@@ -248,7 +248,6 @@ b) Partea prăzii va fi împărțită egal cu toții.
 c) Cei care nu se coborau la luptă, înaintau primii la următorul război.
 
 
-
 `;
 
 // *bold* și _italic_ (nu afectează liniile de completat "_____")
@@ -306,10 +305,10 @@ function parse(text) {
 const BASE = 10, POINTS = 3;
 // ===== TRIMITEREA REZULTATULUI (WhatsApp) =====
 // Titlul testului: trebuie să fie IDENTIC cu titlul testului din aplicația Test Fulger (ex. "1 Samuel 22-24").
-const TEST_TITLE = "1 Samuel 28-30";
+const TEST_TITLE = "1 Samuel 25-27";
 // Opțional: numărul tău în format internațional, fără + (ex. "40712345678"). Dacă îl lași gol,
 // elevul alege singur contactul în WhatsApp. Dacă îl pui, numărul tău devine vizibil în pagină.
-const TEACHER_PHONE = "40766233640";
+const TEACHER_PHONE = "";
 const scored = ch => !/recapitulare/i.test(ch.title);
 const score = { correct: 0, answered: 0, total: 0 };
 let scoreBar = null, scoreTxt = null;
@@ -468,10 +467,10 @@ function render(chapters, root, mode = "barem") {
       wrong.forEach(i => {
         const wrap = document.createElement("div");
         wrap.className = "ackwrap";
-        wrap.innerHTML = '<div class="acktxt">Citește cu atenție și uită-te cum e răspunsul corect.</div>';
+        wrap.innerHTML = '<div class="acktxt">Citește răspunsul corect, apoi ține apăsat butonul.</div>';
         const ack = document.createElement("button");
         ack.className = "ack";
-        ack.innerHTML = '<span class="fill"></span><span class="lbl">Ține apăsat 3 secunde: Am înțeles</span>';
+        ack.innerHTML = '<span class="fill"></span><span class="lbl">Am înțeles</span>';
         let timer = null;
         const stop = () => { clearTimeout(timer); timer = null; if (!i.acked) ack.classList.remove("holding"); };
         const start = e => {
@@ -612,6 +611,28 @@ function showKey() {
   all.textContent = "Copiază tot";
   all.onclick = () => copyText(full, all);
   adminBox.append(ta, all);
+  // textul testului: pentru importul în aplicația Test Fulger sau ca să-l citești
+  const plain = chapters.map(ch => {
+    let n = 0;
+    return ch.title + "\n" + ch.questions.map(q => {
+      if (q.type === "NOTA") return q.text.replace(/<br>/g, "\n");
+      n++;
+      return (q.order ?? n) + ". " + q.text.replace(/<br>/g, "\n") +
+        (q.type === "ABC" ? "\n" + q.options.map(o => o.k + ") " + o.t).join("\n") : "");
+    }).join("\n\n");
+  }).join("\n\n\n");
+  const tbox = document.createElement("div");
+  tbox.className = "card";
+  tbox.innerHTML = "<b>Textul testului</b><div style='font-size:.9em;color:#666;margin:4px 0'>Prima variantă se lipește în aplicația Test Fulger (Barem → Testul din pagina ta). A doua e doar întrebările, ca să le citești.</div>";
+  const c1 = document.createElement("button");
+  c1.textContent = "Copiază testul (pentru aplicație)";
+  c1.onclick = () => copyText("const text = `" + text + "`;\nconst TEST_TITLE = \"" + TEST_TITLE + "\";", c1);
+  const c2 = document.createElement("button");
+  c2.textContent = "Copiază întrebările";
+  c2.style.marginLeft = "6px";
+  c2.onclick = () => copyText(plain, c2);
+  tbox.append(c1, c2);
+  adminBox.appendChild(tbox);
   const st = document.createElement("div");
   st.className = "card";
   st.innerHTML = `<b>Pagina de start</b> (în acest browser)<br>
