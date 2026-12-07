@@ -546,16 +546,57 @@ function showProblem(msg) {
     document.getElementById(id).innerHTML = '<div class="card"><b>' + msg + "</b></div>";
   });
 }
+// teste/lista.txt: câte o linie pe test, cel mai nou primul:  fișier | Titlu afișat
+async function loadList(v) {
+  const q = v ? "?v=" + encodeURIComponent(v) : "";
+  try {
+    let r = await fetch(TESTS_DIR + "lista.txt" + q, { cache: "no-store" });
+    if (r.status === 404) r = await fetch(TESTS_DIR + "lista" + q, { cache: "no-store" });
+    if (!r.ok) return [];
+    return (await r.text()).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(l => {
+      const [file, title] = l.split("|").map(s => s.trim());
+      return { file, title: title || file };
+    }).filter(x => /^[\w.-]+$/.test(x.file));
+  } catch (e) { return []; }
+}
+function buildPicker(list, current, sp) {
+  const box = document.createElement("div");
+  box.className = "card";
+  box.style.cssText = "display:flex;align-items:center;gap:8px;margin:8px 0";
+  const inList = list.some(x => x.file === current);
+  box.innerHTML = '<label for="testPick" style="font-weight:bold">Test:</label>' +
+    '<select id="testPick" style="flex:1;font-size:1em;padding:6px">' +
+    list.map((x, i) => '<option value="' + x.file + '"' + (x.file === current ? " selected" : "") + ">" +
+      x.title.replace(/</g, "&lt;") + (i === 0 ? " (cel mai nou)" : "") + "</option>").join("") +
+    (inList || !current ? "" : '<option value="' + current + '" selected>' + current + "</option>") + "</select>";
+  document.getElementById("tabs").after(box);
+  box.querySelector("select").onchange = e => {
+    const p = new URLSearchParams(sp); p.set("test", e.target.value);
+    location.search = "?" + p.toString();
+  };
+}
 async function start() {
+  let tried = "";
   openTab(startTab());
-  const name = new URLSearchParams(location.search).get("test");
+  const sp = new URLSearchParams(location.search);
+  const list = await loadList(sp.get("v"));
+  let name = sp.get("test");
+  if (!name && list.length) name = list[0].file;     // fără ?test= se deschide cel mai nou test din listă
+  if (list.length) buildPicker(list, name, sp);
   if (!name) { showProblem("Deschide linkul primit de la profesor (are la final ?test=…)."); return; }
   if (!/^[\w.-]+$/.test(name)) { showProblem("Linkul testului nu e valid."); return; }
   showProblem("Se încarcă testul…");
   try {
     const v = new URLSearchParams(location.search).get("v");
-    const r = await fetch(TESTS_DIR + name + ".txt" + (v ? "?v=" + encodeURIComponent(v) : ""), { cache: "no-store" });
-    if (!r.ok) throw new Error(r.status);
+    tried = new URL(TESTS_DIR + name + ".txt", location.href).href;
+    const q = v ? "?v=" + encodeURIComponent(v) : "";
+    let r = await fetch(tried + q, { cache: "no-store" });
+    if (r.status === 404) {   // fișier încărcat fără .txt la final
+      const alt = new URL(TESTS_DIR + name, location.href).href;
+      const r2 = await fetch(alt + q, { cache: "no-store" });
+      if (r2.ok) r = r2;
+    }
+    if (!r.ok) throw new Error("eroare " + r.status + (r.status === 404 ? " (fișierul nu există la această adresă)" : ""));
     const raw = await r.text();
     const head = parseHeader(raw);
     text = raw.replace(/^@.*$/gm, "");
@@ -567,8 +608,10 @@ async function start() {
     render(chapters, document.getElementById("test"), "test");
     openTab(startTab());
   } catch (e) {
-    showProblem("Nu am putut încărca testul „" + name + "”. Verifică linkul sau încearcă din nou. " +
-      "(Pagina trebuie deschisă de pe site, nu direct din fișier.)");
+    showProblem("Nu am putut încărca testul „" + name + "”.<div style='font-weight:normal;margin-top:8px;word-break:break-all'>" +
+      "Caut fișierul: <code>" + (tried || "?") + "</code><br>Motiv: " + (e && e.message ? e.message : e) + "<br><br>" +
+      "Verifică: numele fișierului e identic cu cel din link (literele mari/mici contează pe GitHub), " +
+      "fișierul se termină în <code>.txt</code> o singură dată (nu <code>.txt.txt</code>) și e în folderul <code>teste</code>, lângă test.html.</div>");
   }
 }
 start();
