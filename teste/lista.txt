@@ -1,0 +1,4 @@
+# cel mai nou test primul; format:  numele fișierului (fără .txt) | titlul afișat
+1S28-30 | 1 Samuel 28-30
+1S25-27 | 1 Samuel 25-27
+1S22-24 | 1 Samuel 22-24
