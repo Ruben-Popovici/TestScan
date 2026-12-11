@@ -1,1 +1,114 @@
-#  Încă în dezvoltare
+
+# 1 Samuel Cap. 31
+
+AF | v.1 | F | 1
+Filistenii s-au luptat cu Israel, şi bărbaţii lui Israel au luat-o la fugă dinaintea filistenilor şi au căzut ucişi pe muntele lui Efraim.
+> Filistenii s-au luptat cu Israel, şi bărbaţii lui Israel au luat-o la fugă dinaintea filistenilor şi au căzut ucişi pe muntele *Ghilboa*.
+
+AF | v.3 | A | 2
+Saul a fost prins în toiul luptei; arcaşii l-au ajuns şi l-au rănit greu.
+
+AF | v.4 | F | 3
+Saul a zis atunci celui ce-i ducea armele: „Scoate-ţi sabia şi străpunge-mă, ca nu cumva aceşti netăiaţi împrejur să vină să mă străpungă şi să pună mâna pe mine.”
+> Saul a zis atunci celui ce-i ducea armele: „Scoate-ţi sabia şi străpunge-mă, ca nu cumva aceşti netăiaţi împrejur să vină să mă străpungă şi *să-şi bată joc de mine*.” 
+
+AF | v.4 | F | 4
+Cel ce-i ducea armele n-a voit, căci era slujitorul lui. Şi Saul şi-a luat sabia şi s-a aruncat în ea.
+> Cel ce-i ducea armele n-a voit, *căci îi era teamă*. Şi Saul şi-a luat sabia şi s-a aruncat în ea.
+
+AF | v.5 | A | 5
+Cel ce ducea armele lui Saul, văzându-l mort, s-a aruncat şi el în sabia lui şi a murit împreună cu el.
+
+--Astfel au pierit în acelaşi timp şi în aceeaşi zi Saul şi cei trei fii ai lui, cel ce-i purta armele şi toţi oamenii lui.
+
+ABC | v.6 | a | 6
+Cine a pierit în aceeași zi?
+> Astfel au pierit în acelaşi timp şi în aceeaşi zi Saul şi cei trei fii ai lui, cel ce-i purta armele şi toţi oamenii lui.
+a) Toți oamenii lui.
+b) Toți fii lui Saul.
+c) Tot Israelul.
+
+ABC | v.7 | c | 7
+„Cei din Israel care erau ___________ de vale şi _________ de Iordan, văzând că oamenii lui Israel fugeau şi că Saul şi fiii lui muriseră şi-au părăsit cetăţile şi au luat-o şi ei la fugă.” 
+> Cei din Israel care erau *dincolo* de vale şi *dincolo* de Iordan, văzând că oamenii lui Israel fugeau şi că Saul şi fiii lui muriseră 
+a) dincoace, dincoace.
+b) dincoace, dincolo.
+c) dincolo, dincolo.
+
+ABC | v.7 | b | 8
+Ce au făcut filistenii când cei din Israel își părăseau cetățile?
+> Cei din Israel care erau dincolo de vale şi dincolo de Iordan, văzând că oamenii lui Israel fugeau şi că Saul şi fiii lui muriseră, şi-au părăsit cetăţile şi au luat-o şi ei la fugă. *Şi filistenii au venit şi s-au aşezat în ele.*
+a) Au mers să-i urmărească.
+b) S-au așezat în ele.
+c) S-au întors la locul întărit.
+
+ABC | v.10 | b | 9
+Au pus armele lui Saul în casa ____________ şi i-au atârnat trupul pe zidurile ____________.
+> Au pus armele lui Saul în casa *astarteelor* şi i-au atârnat trupul pe zidurile *Bet-Şanului*.
+a) astarteelor, iabesului.
+b) astarteelor, Bet-Șanului.
+c) lui Efraim, Bet-Șanului.
+
+ABC | v.13 | c | 10
+le-au luat oasele şi le-au îngropat sub stejarul din Iabes. Şi au postit ________ zile.
+> le-au luat oasele şi le-au îngropat sub stejarul din Iabes. Şi au postit *şapte* zile.
+a) cinci.
+b) patru.
+c) alt număr.
+
+# 2 Samuel Cap. 1
+
+AF | v.1 | F | 1
+După moartea lui Saul, David, după ce bătuse pe amaleciţi, se întorsese de trei zile la Ghibea.
+> După moartea lui Saul, David, după ce bătuse pe amaleciţi, se întorsese de două zile la *Ţiclag*.
+
+AF | v.5 | A | 2
+David a zis tânărului care-i aducea aceste veşti: „De unde ştii că Saul şi fiul său Ionatan au murit?”
+
+AF | v.10 | F | 3
+M-am apropiat de el şi l-am omorât, ştiind bine că n-avea mult timp de trăit.
+> M-am apropiat de el şi l-am omorât, ştiind bine că n-avea *să mai rămână cu viaţă în urma înfrângerii*.
+
+AF | v.11 | A | 4
+David şi-a apucat hainele şi le-a sfâşiat şi toţi oamenii care erau lângă el au făcut acelaşi lucru.
+
+AF | v.13 | F | 5
+David a zis tânărului care-i adusese aceste veşti: „De unde eşti?” Şi el a răspuns: „Sunt fiul unui străin, al unui egiptean.”
+> David a zis tânărului care-i adusese aceste veşti: „De unde eşti?” Şi el a răspuns: „Sunt fiul unui străin, al unui *amalecit*.”
+
+ABC | v.10 | c | 6
+Ce a zis tânărului că a luat de la Saul?
+> Am luat cununa împărătească de pe capul lui şi brăţara pe care o avea la braţ şi le-am adus aici, domnului meu.”
+a) cununa și sulița lui.
+b) brățara și sabia lui.
+c) cununa și brățara.
+
+ABC | v.14 | b | 7
+Ce a spus David tânărului despre ce făcuse?
+> David i-a zis: „Cum nu ţi-a fost frică să pui mâna pe unsul Domnului şi să-l omori?”
+a) „Cum ai putut face asta?”
+b) „Cum nu ți-a fost frică?”
+c) „Cum ai scăpat de acolo?”
+
+ABC | v.14 | b | 8
+Unde zicea David în cântarea lui, să nu se zică ce s-a întamplat?
+a) în Ierusalim.
+b) în Gat.
+c) în ulițe.
+> Nu spuneţi lucrul acesta în Gat, nu răspândiţi vestea aceasta în uliţele Ascalonului, ca să nu se bucure fetele filistenilor, ca să nu se laude fetelor celor netăiaţi împrejur.
+
+ABC | v.22 | c | 9
+„ _________ lui Ionatan nu da înapoi niciodată şi _________ lui Saul nu se învârtea niciodată în vânt.”
+> *arcul* lui Ionatan nu da înapoi niciodată şi *sabia* lui Saul nu se învârtea niciodată în vânt.
+
+ABC | v.17-18 | a | 10
+Cui a poruncit să învețe cântarea de jare?
+> 17. Iată cântarea de jale pe care a alcătuit-o David pentru Saul şi fiul său Ionatan 18.şi pe care a poruncit s-o înveţe copiii lui Iuda. Este numită Cântarea Arcului şi se află scrisă în Cartea Dreptului. 
+a) Toți copii din Iuda.
+b) Tot poporul.
+c) Toți viteji lui David.
+
+# 2 Samuel Cap. 2
+
+
+
