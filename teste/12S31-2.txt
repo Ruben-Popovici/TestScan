@@ -1,3 +1,4 @@
+
 # 1 Samuel Cap. 31
 
 AF | v.1 | F | 1
@@ -112,5 +113,58 @@ c) Toți viteji lui David.
 
 # 2 Samuel Cap. 2
 
+AF | v.4-5 | A | 1
+Au dat de ştire lui David că oamenii din Iabesul Galaadului au îngropat pe Saul și el i-a binecuvântat pentru fapta aceasta.
+> Bărbaţii lui Iuda au venit şi au uns acolo pe David ca împărat peste casa lui Iuda. *Au dat de ştire lui David că oamenii din Iabesul Galaadului au îngropat pe Saul*. David a trimis nişte soli oamenilor din Iabesul Galaadului să le spună: „*Binecuvântaţi să fiţi de Domnul, fiindcă aţi arătat astfel bunăvoinţă faţă de Saul, stăpânul vostru, şi l-aţi îngropat!*”
 
+AF | v.8 | F | 2
+Însă Abner, fiul lui Ner, căpetenia oştirii lui Saul, a luat pe Iş-Boşet, fiul lui Saul, şi l-a trecut la Galaad.
+> Însă Abner, fiul lui Ner, căpetenia oştirii lui Saul, a luat pe Iş-Boşet, fiul lui Saul, şi l-a trecut la *Mahanaim*.
 
+AF | v.14 | A | 3
+Abner a zis lui Ioab: „Să se scoale tinerii aceştia şi să se bată înaintea noastră!” Ioab a răspuns: „Să se scoale!”
+
+AF | v.14 | F | 4
+Şi Ioab a sunat din trâmbiţă şi tot poporul s-a oprit; n-au mai urmărit pe filisteni şi nici nu s-au mai bătut.
+> Şi Ioab a sunat din trâmbiţă şi tot poporul s-a oprit; n-au mai urmărit pe *Israel* şi nici nu s-au mai bătut.
+
+AF | v.32 | F | 5
+Au luat pe Asael şi l-au îngropat în mormântul tatălui său, la Hebron.
+> Au luat pe Asael şi l-au îngropat în mormântul tatălui său, la *Betleem*. Ioab şi oamenii lui au mers toată noaptea şi li s-au revărsat zorile în Hebron.
+
+ABC | v.9-10 | a | 6
+Peste ce nu a pus Abner împărat pe Iș-Boșet, fiul lui Saul? Câți ani avea?
+> 9. L-a pus împărat peste Galaad, peste gheşuriţi, peste Izreel, peste Efraim, peste Beniamin, peste tot Israelul. 10. Iş-Boşet, fiul lui Saul, era *în vârstă de patruzeci de ani* când s-a făcut împărat al lui Israel şi a domnit doi ani. Numai casa lui Iuda a rămas lipită de David.
+a) peste Gat, 40.
+b) peste Beniamin, 44.
+c) peste Izreel, 36.
+
+ABC | v.13 | a | 7
+Ce s-a întamplat între David și Ioab?
+> Ioab, fiul Ţeruiei, şi oamenii lui David au pornit şi ei. S-au întâlnit la iazul din Gabaon şi s-au oprit unii dincoace de iaz şi ceilalţi dincolo. 
+a) s-au întălnit.
+b) s-au luptat.
+c) au negociat împărăția.
+
+ABC | v.13 | c | 8
+Câți tineri au înaintat din Benianim pentru Iș-Boșet și dintre inși ai lui David? Ce s-a întămplat?
+> Fiecare, apucând pe potrivnicul lui de cap, i-a împlântat sabia în coastă şi au căzut toţi deodată. Şi locul acela de lângă Gabaon s-a numit Helcat-Haţurim (Locul Săbiilor). 
+a) 12, s-au bătut până seara.
+b) 10, au fost duși la câmul de luptă.
+c) 12, au căzut toți deodată.
+
+ABC | v.31 | b | 9
+Câți înși au omorât oamenii lui David din bărbații lui Baniamin?
+> Dar oamenii lui David omorâseră trei sute şaizeci de inşi din bărbaţii lui Beniamin şi ai lui Abner.
+a) 260
+b) 360
+c) 460
+
+ABC | v.26 | b | 10
+Abner a chemat pe Ioab şi a zis: 
+> Abner a chemat pe Ioab şi a zis: „Oare mereu are să sfâşie sabia? Nu ştii că la sfârşit va fi amar? Până când vei pregeta să spui poporului să nu mai urmărească pe fraţii lui?”
+a) „Oare mereu vei alege să fugi?”
+b) „Oare mereu are să sfâşie sabia?”
+c) „Oare nu ești tu bărbat și gata de luptă?”
+
+ 
