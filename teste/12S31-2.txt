@@ -1,4 +1,3 @@
-
 # 1 Samuel Cap. 31
 
 AF | v.1 | F | 1
@@ -100,6 +99,9 @@ c) în ulițe.
 ABC | v.22 | c | 9
 „ _________ lui Ionatan nu da înapoi niciodată şi _________ lui Saul nu se învârtea niciodată în vânt.”
 > *arcul* lui Ionatan nu da înapoi niciodată şi *sabia* lui Saul nu se învârtea niciodată în vânt.
+a) sabia, sulița
+b) arcul, sulița
+c) arcul, sabia
 
 ABC | v.17-18 | a | 10
 Cui a poruncit să învețe cântarea de jare?
