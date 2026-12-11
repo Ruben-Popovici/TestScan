@@ -59,10 +59,27 @@ nav button{font-size:10.5px}
 #toast{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));background:#111;color:#fff;padding:12px;border-radius:10px;display:none;z-index:9;font-size:14px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.45);color:#fff;display:none;align-items:center;justify-content:center;font-size:18px;z-index:8}
 input[type=file]{display:none}
+#appbar{display:flex;gap:6px;margin:0 0 10px}
+#appbar button{flex:1;border:1px solid var(--pri);background:var(--card);color:var(--pri);border-radius:10px;padding:8px 0;font:inherit;font-size:14px;font-weight:600}
+#appbar button.on{background:var(--pri);color:#fff}
+nav button b{font-size:18px}
+.crow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);transition:background .4s}
+.crow:last-child{border:0}
+.crow.flash{background:rgba(22,163,74,.22)}
+.crow .cn{flex:1;min-width:0}
+.crow .cn b{font-size:17px}
+.crow button{border:0;border-radius:12px;font:inherit;font-weight:700}
+.crow .cm{width:48px;height:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:22px}
+.crow .cp{width:84px;height:48px;background:var(--ok);color:#fff;font-size:20px}
+.chip{border:1px solid var(--pri);background:var(--card);color:var(--pri);border-radius:999px;padding:8px 16px;font:inherit;font-weight:700}
+.chip.on{background:var(--pri);color:#fff}
+.qrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.qrow span{flex:1}
+.qrow input{width:92px;text-align:center;font-size:18px}
 </style>
 </head>
 <body>
-<div id="toast"></div><div id="busy">Se citește foaia…</div>
+<div id="toast"></div><div id="appbar"></div><div id="busy">Se citește foaia…</div>
 
 <section id="v-scan" class="view on">
   <h2>Scanare</h2>
@@ -79,6 +96,7 @@ input[type=file]{display:none}
 <section id="v-list" class="view"><h2>Rezultate</h2><div id="list"></div></section>
 <section id="v-progress" class="view"><h2>Progres</h2><div id="progress"></div></section>
 <section id="v-people" class="view"><h2>Persoane</h2><div id="people"></div></section>
+<section id="v-class" class="view"><h2>La clasă</h2><div id="classv"></div></section>
 <section id="v-key" class="view"><h2>Barem</h2><div id="key"></div></section>
 <section id="v-set" class="view"><h2>Setări</h2><div id="set"></div></section>
 
@@ -87,6 +105,7 @@ input[type=file]{display:none}
   <button data-v="list"><b>📋</b>Rezultate</button>
   <button data-v="people"><b>👥</b>Persoane</button>
   <button data-v="key"><b>✅</b>Barem</button>
+  <button data-v="class"><b>🎓</b>Clasă</button>
   <button data-v="progress"><b>📈</b>Progres</button>
   <button data-v="set"><b>⚙️</b>Setări</button>
 </nav>
@@ -250,12 +269,24 @@ function scoreOf(ans,key){ // number of correct answers per chapter
 
 <!-- ================= APP (UI, storage) ================= -->
 <script id="app">
-const GROUPS=['0-1','2-3','4-5','6-7','8-9','10-11','18-35','35+'];
+// Two completely separate programs in one file: Test Fulger (scan, 6-7 and up) and Test Tunet (4-5 and below, scores typed in).
+// Each has its own saved data, people list, tests, backups and settings. ?app=tunet / ?app=fulger opens one directly.
+const APP=(()=>{let a=null;
+  try{a=new URLSearchParams(location.search).get('app');}catch(e){}
+  try{if(a==='tunet'||a==='fulger')localStorage.setItem('tf_app',a);else a=localStorage.getItem('tf_app');}catch(e){}
+  return a==='tunet'?'tunet':'fulger';})();
+const TUNET=APP==='tunet';
+const SKEY=TUNET?'tt_v1':'tf_v1';
+const NP=TUNET?80:31;                                   // number of people slots
+const GROUPS=TUNET?['0-1','2-3','4-5']:['0-1','2-3','4-5','6-7','8-9','10-11','18-35','35+'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DEF=()=>({
-  settings:{title:'1 Samuel 16-18',chapters:['16','17','18'],pts:3,base:10,thr:0.55,charts:true},
-  people:Array.from({length:31},()=>({name:'',group:''})),
+  app:APP,
+  settings:TUNET?{title:'Povestea de azi',chapters:['','',''],pts:1,base:0,thr:0.55,charts:true,tmax:100}
+                :{title:'1 Samuel 16-18',chapters:['16','17','18'],pts:3,base:10,thr:0.55,charts:true,tmax:100},
+  people:Array.from({length:NP},()=>({name:'',group:''})),
+  act:[],       // activity bonus points given in class: [{idx,p,t}]
   key:[0,1,2].map(()=>Array(10).fill(null)),
   tests:[],     // every test: {id,title,chapters,date,max,key,results:[...]}; a test is identified by title + chapters
   active:null,  // id of the test that new scans are added to (null = a new test that has no results yet)
@@ -266,7 +297,7 @@ const emptyKey=()=>[0,1,2].map(()=>Array(10).fill(null));
 const clone=o=>JSON.parse(JSON.stringify(o));
 let st=load();
 function load(){
-  let s=null;try{s=JSON.parse(localStorage.getItem('tf_v1'));}catch(e){}
+  let s=null;try{s=JSON.parse(localStorage.getItem(SKEY));}catch(e){}
   return s?normalize(s):DEF();
 }
 // Turns any save or backup (every older version too, with missing or odd fields) into a clean current state.
@@ -277,15 +308,15 @@ function normalize(s){
   const o=Object.assign({},d);
   const se=Object.assign({},d.settings,(s.settings&&typeof s.settings==='object')?s.settings:{});
   se.title=str(se.title)||d.settings.title;se.pts=Math.max(1,num(se.pts,3));se.base=Math.max(0,num(se.base,10));
-  se.thr=Math.min(0.9,Math.max(0.2,num(se.thr,0.55)));se.charts=se.charts!==false;
+  se.thr=Math.min(0.9,Math.max(0.2,num(se.thr,0.55)));se.tmax=Math.max(1,Math.round(num(se.tmax,100)));se.charts=se.charts!==false;
   se.chapters=[0,1,2].map(i=>str(Array.isArray(se.chapters)&&se.chapters[i]!=null?se.chapters[i]:d.settings.chapters[i]));
   o.settings=se;
-  o.people=Array.from({length:31},(_,i)=>{const p=Array.isArray(s.people)?s.people[i]:null;return {name:str(p&&p.name),group:str(p&&p.group)};});
+  o.people=Array.from({length:NP},(_,i)=>{const p=Array.isArray(s.people)?s.people[i]:null;return {name:str(p&&p.name),group:str(p&&p.group)};});
   const fixKey=k=>[0,1,2].map(c=>Array.from({length:10},(_,r)=>{const v=Array.isArray(k)&&Array.isArray(k[c])?k[c][r]:null;return (r<5?['A','F']:['a','b','c']).includes(v)?v:null;}));
   o.key=fixKey(s.key);
   const fixRes=arr=>(Array.isArray(arr)?arr:[]).map(e=>{
     if(!e||typeof e!=='object')return null;
-    const idx=Math.round(num(e.idx,0));if(idx<1||idx>31)return null;
+    const idx=Math.round(num(e.idx,0));if(idx<1||idx>NP)return null;
     let total=num(e.total,NaN);if(!Number.isFinite(total))return null;
     if(!e.v)total+=se.base;                       // saves from before the base points existed
     const r={idx,scores:Array.isArray(e.scores)?e.scores.slice(0,3).map(x=>num(x,0)):[0,0,0],total,t:num(e.t,Date.now()),issues:num(e.issues,0),v:2};
@@ -312,23 +343,26 @@ function normalize(s){
     const results=dedupe(fixRes(t.results));
     return {id:str(t.id)||('r'+i),title:str(t.title!=null?t.title:t.name)||('Test '+(i+1)),
       chapters:(Array.isArray(t.chapters)&&t.chapters.length?[0,1,2].map(j=>str(t.chapters[j]!=null?t.chapters[j]:se.chapters[j])):(chaptersFromTitle(str(t.title!=null?t.title:t.name))||se.chapters.slice())),
-      date:num(t.date,results.length?Math.min(...results.map(r=>r.t)):Date.now()),max:num(t.max,0)||(se.base+30*se.pts),key:fixKey(t.key),results,quiz:fixQuiz(t.quiz)};
+      date:num(t.date,results.length?Math.min(...results.map(r=>r.t)):Date.now()),max:num(t.max,0)||(TUNET?se.tmax:se.base+30*se.pts),key:fixKey(t.key),results,quiz:fixQuiz(t.quiz)};
   };
   let tests,active=null;
   if(Array.isArray(s.tests)){tests=s.tests.map(fixTest).filter(Boolean);active=s.active;}
   else{ // older versions: "current results" + "history"
     tests=(Array.isArray(s.history)?s.history:[]).map((x,i)=>x&&typeof x==='object'?fixTest(Object.assign({},x,{id:'h'+i}),i):null).filter(Boolean);
     const cr=dedupe(fixRes(s.results));
-    if(cr.length){tests.push({id:'cur',title:se.title,chapters:se.chapters.slice(),date:Math.min(...cr.map(r=>r.t)),max:se.base+30*se.pts,key:fixKey(s.key),results:cr});active='cur';}
+    if(cr.length){tests.push({id:'cur',title:se.title,chapters:se.chapters.slice(),date:Math.min(...cr.map(r=>r.t)),max:(TUNET?se.tmax:se.base+30*se.pts),key:fixKey(s.key),results:cr});active='cur';}
   }
   const seen=new Set();tests.forEach((t,i)=>{while(seen.has(t.id))t.id+='_'+i;seen.add(t.id);});
   o.tests=tests;o.active=tests.some(t=>t.id===active)?active:null;
-  o.draftDate=num(s.draftDate,null);o.ver=3;
+  o.act=(Array.isArray(s.act)?s.act:[]).map(a=>{
+    if(!a||typeof a!=='object')return null;const idx=Math.round(num(a.idx,0)),p=Math.round(num(a.p,0));
+    return (idx<1||idx>NP||!p)?null:{idx,p,t:num(a.t,Date.now())};}).filter(Boolean).slice(-6000);
+  o.app=APP;o.draftDate=num(s.draftDate,null);o.ver=3;
   return o;
 }
-function save(){try{localStorage.setItem('tf_v1',JSON.stringify(st));}catch(e){toast('Nu s-a putut salva în acest browser.');}}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){toast('Nu s-a putut salva în acest browser.');}}
 function toast(m,ms=3500){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms);}
-const maxTotal=()=>st.settings.base+30*st.settings.pts;
+const maxTotal=()=>TUNET?st.settings.tmax:st.settings.base+30*st.settings.pts;
 // red (lowest possible score) -> yellow -> green (full marks)
 const scoreColor=(t,mx)=>{
   const b=st.settings.base,f=Math.max(0,Math.min(1,(t-b)/Math.max(1,(mx||maxTotal())-b)));
@@ -357,6 +391,7 @@ function resolveActive(){ // after the title or chapters were edited in Settings
   save();
 }
 function chaptersFromTitle(t){ // "1 Samuel 16-18" -> 16, 17, 18 (always 3 chapters)
+  if(TUNET)return null;               // Test Tunet: the title is free text
   let m=String(t).match(/(\d+)\s*[-–—]\s*\d+\s*$/);
   if(m){const a=+m[1];return [a,a+1,a+2].map(String);}
   m=String(t).match(/(\d+)\D+(\d+)\D+(\d+)\s*$/);
@@ -386,7 +421,7 @@ function updateActInfo(){
 function show(v){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  ({scan:updateActInfo,list:renderList,progress:renderProgress,people:renderPeople,key:renderKey,set:renderSet})[v]();
+  ({scan:updateActInfo,list:renderList,class:renderClass,progress:renderProgress,people:renderPeople,key:renderKey,set:renderSet})[v]();
   window.scrollTo(0,0);
 }
 
@@ -480,7 +515,7 @@ function editSaved(idx){
 function renderResult(){
   const box=$('#result');if(!cur){box.innerHTML='';return;}
   const s=st.settings,r=effective();
-  if(cur.sel==null)cur.sel=(r.idx>=1&&r.idx<=31)?r.idx:0;
+  if(cur.sel==null)cur.sel=(r.idx>=1&&r.idx<=NP)?r.idx:0;
   const cnt=scoreOf(r.ans,st.key),keyOk=st.key.some(c=>c.some(Boolean));
   if(cur.bonus==null)cur.bonus=0;
   const tot=s.base+cnt.reduce((a,b)=>a+b,0)*s.pts+cur.bonus;
@@ -580,7 +615,7 @@ function regradeInfo(t){
 // ---------- the test itself (questions imported from the quiz page) ----------
 const qfmt=s=>esc(s).replace(/(?<![*\w])\*([^*\s][^*]*?)\*(?![*\w])/g,'<b>$1</b>').replace(/\n/g,'<br>');
 function parseQuiz(text){ // same format as the quiz page: "# Capitol", then "TIP | verset | răspuns | ordine" + body, ">" verse lines, a) b) c) options
-  return text.split(/^# /m).filter(s=>s.trim()).map(block=>{
+  return text.replace(/^@.*$/gm,'').split(/^# /m).filter(s=>s.trim()).map(block=>{
     const [title,...rest]=block.split('\n');
     const qs=rest.join('\n').split(/\n\s*\n/).map(q=>q.trim()).filter(Boolean).map(q=>{
       const lines=q.split('\n'),[type,verse='',answer='',order='']=lines[0].split('|').map(s=>s.trim());
@@ -630,12 +665,13 @@ function quizCardHtml(){
   return `<div class="card"><b>Testul din pagina ta</b>
     <div class="mut">Importă întrebările din pagina testului: aplicația primește baremul și poate arăta textul întrebărilor în statistici.${z?` Acum: <b>${nq}</b> întrebări punctate importate.`:''}</div>
     <label class="btn sec">📄 Alege fișierul paginii (.html)<input type="file" accept=".html,.htm,.txt,text/html,text/plain" id="qfile"></label>
-    <details><summary class="mut">sau lipește conținutul paginii</summary><textarea id="qpaste" rows="5" placeholder="Lipește aici tot fișierul HTML sau doar textul dintre ` + "`" + `...` + "`" + `"></textarea><button class="btn sm" id="qgo">Importă</button></details>
+    <details><summary class="mut">sau din link (fișierul .txt al testului)</summary><input id="qurl" placeholder="https://…/teste/28-30.txt" style="width:100%"><button class="btn sm" id="qurlgo">Importă din link</button></details>
+    <details><summary class="mut">sau lipește conținutul</summary><textarea id="qpaste" rows="5" placeholder="Lipește aici tot fișierul HTML sau doar textul dintre ` + "`" + `...` + "`" + `"></textarea><button class="btn sm" id="qgo">Importă</button></details>
     ${z?`<details id="quizview"><summary><b>Vezi testul întreg</b></summary>${quizHtml(z)}</details>`:''}</div>`;
 }
 function importQuiz(raw){
   let text=raw,m=/const\s+text\s*=\s*`([\s\S]*?)`\s*;/.exec(raw);if(m)text=m[1];
-  const tm=/const\s+TEST_TITLE\s*=\s*"([^"]*)"/.exec(raw);
+  const tm=/const\s+TEST_TITLE\s*=\s*"([^"]*)"/.exec(raw)||/^@titlu\s*:\s*(.+)$/m.exec(raw);
   const z=parseQuiz(text).filter(c=>c.qs.length);
   if(!z.length){toast('Nu am găsit întrebări în text (format: „# Capitol”, apoi „AF | v.5 | F | 1”).',6000);return;}
   const r=quizKey(z);if(r.err){toast(r.err,8000);return;}
@@ -649,6 +685,17 @@ function importQuiz(raw){
 function wireQuiz(){
   const fi=$('#qfile');if(!fi)return;
   fi.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{importQuiz(await f.text());}catch(x){toast('Nu am putut citi fișierul.');}};
+  $('#qurlgo').onclick=async()=>{
+    let u=$('#qurl').value.trim();if(!u){toast('Lipește linkul.');return;}
+    try{
+      const x=new URL(u);const nm=x.searchParams.get('test');           // și un link de pagină: test.html?test=28-30
+      if(nm&&!/\.txt$/i.test(x.pathname)){x.pathname=x.pathname.replace(/[^/]*$/,'')+'teste/'+nm+'.txt';x.search='';u=x.href;}
+      let r=await fetch(u,{cache:'no-store'});
+      if(r.status===404&&/\.txt$/i.test(u)){const r2=await fetch(u.replace(/\.txt$/i,''),{cache:'no-store'});if(r2.ok)r=r2;}
+      if(!r.ok)throw new Error(r.status);
+      importQuiz(await r.text());
+    }catch(e){toast('Nu am putut încărca linkul. Deschide fișierul .txt, copiază tot și lipește-l în „sau lipește conținutul”.',8000);}
+  };
   $('#qgo').onclick=()=>{const v=$('#qpaste').value.trim();if(!v){toast('Lipește mai întâi conținutul.');return;}importQuiz(v);};
 }
 function qCardHtml(t,x){ // the question behind one statistics cell
@@ -719,7 +766,8 @@ function parseMessages(text){
       [...mm[1].toUpperCase()].forEach(ch=>ans.push(ch==='A'?0:ch==='F'?1:-1));
       [...mm[2].toLowerCase()].forEach(ch=>ans.push(ch==='-'?-1:'abc'.indexOf(ch)));
     });
-    out.push({title,name,ans:ok?ans:null});
+    const pre=text.slice(Math.max(0,m.index-160),m.index).trimEnd(),sm=/(\d{1,3})\s*\/\s*(\d{1,3})(?:\s*\(\s*\d+\s*\/\s*\d+[^)]*\))?\s*$/.exec(pre);
+    out.push({title,name,ans:ok?ans:null,said:sm?+sm[1]:null});
   }
   return out;
 }
@@ -728,9 +776,8 @@ function buildImport(text){
   const lastFor={};
   const rows=msgs.map((x,i)=>{
     const mt=x.ans?matchPerson(x.name):{idx:0,how:'none'};
-    const r={i,name:x.name,title:x.title,ans:x.ans,idx:mt.idx,how:mt.how,warn:'',block:'',on:false};
+    const r={i,name:x.name,title:x.title,said:x.said,ans:x.ans,idx:mt.idx,how:mt.how,warn:'',block:'',on:false};
     if(!x.ans)r.block='format invalid';
-    else if(nrm(x.title)!==nrm(st.settings.title))r.block=`alt test: „${x.title}”`;
     if(r.idx)lastFor[r.idx]=i;
     return r;
   });
@@ -749,15 +796,27 @@ const importHtml=()=>`<details class="card" id="imp" ${impOpen?'open':''}><summa
   <div class="mut" style="margin:6px 0">Lipește unul sau mai multe mesaje trimise de elevi din pagina testului (poți lipi tot chatul).</div>
   <textarea id="imptxt" rows="4" style="width:100%;box-sizing:border-box;font-size:15px">${esc(impText)}</textarea>
   <button class="btn sm" id="impgo">Analizează</button><div id="impout"></div></details>`;
+function wrongDetail(ans,key){
+  const T=activeTest()||{chapters:st.settings.chapters},out=[];
+  for(let c=0;c<3;c++)for(let q=0;q<10;q++){
+    const k=key[c]&&key[c][q];if(!k)continue;const o=KEYOPTS(q),a=ans[c*10+q];
+    if(a!==o.indexOf(k))out.push(`Cap. ${chLabel(T,c)} · ${q+1}: ales ${a<0?'—':o[a]}, corect ${k}`);
+  }
+  return out;
+}
 function renderImport(){
   const box=$('#impout');if(!box)return;
   if(!impRows){box.innerHTML='';return;}
   if(!impRows.length){box.innerHTML='<div class="mut">Nu am găsit niciun mesaj cu răspunsuri (linia care începe cu TF|).</div>';return;}
   const keyOk=st.key.some(c=>c.some(Boolean));
-  box.innerHTML=(keyOk?'':'<div class="bad">Baremul testului nu este setat — setează-l întâi.</div>')+impRows.map(r=>{
+  const AT=activeTest();
+  box.innerHTML=(keyOk?`<div class="mut" style="margin:4px 0">Se notează cu baremul testului: <b>${esc(AT?AT.title:st.settings.title)}</b></div>`:'<div class="bad">Baremul testului nu este setat — setează-l întâi.</div>')+impRows.map(r=>{
     const g=r.ans&&keyOk?gradeAns(r.ans,st.key).total:null;
-    return `<div class="card" style="margin:6px 0"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-i="${r.i}" ${r.on?'checked':''} ${r.block?'disabled':''}><b>${esc(r.name)||'(fără nume)'}</b><span style="margin-left:auto"><b>${g==null?'–':g+'/'+maxTotal()}</b></span></label>
-    ${r.block?`<div class="bad">${esc(r.block)}</div>`:`<select data-p="${r.i}" style="margin-top:4px;width:100%"><option value="0">— alege persoana —</option>${st.people.map((p,k)=>p.name?`<option value="${k+1}" ${r.idx===k+1?'selected':''}>${esc(p.name)} (${esc(p.group)})</option>`:'').join('')}</select>${r.warn?`<div class="mut">${esc(r.warn)}</div>`:''}`}</div>`;}).join('')+
+    const diff=g!=null&&r.said!=null&&r.said!==g;
+    const det=r.ans&&keyOk?wrongDetail(r.ans,st.key):[];
+    return `<div class="card" style="margin:6px 0"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-i="${r.i}" ${r.on?'checked':''} ${r.block?'disabled':''}><b>${esc(r.name)||'(fără nume)'}</b>${r.title?`<span class="mut" style="font-size:12px">· ${esc(r.title)}</span>`:''}<span style="margin-left:auto;text-align:right"><b>${g==null?'–':g+'/'+maxTotal()}</b>${r.ans&&keyOk?`<div class="mut" style="font-size:12px">${st.key.flat().filter(Boolean).length-det.length}/${st.key.flat().filter(Boolean).length} corecte</div>`:''}</span></label>
+    ${diff?`<div class="bad" style="margin-top:4px">⚠️ Elevul a văzut <b>${r.said}</b>, aplicația calculează <b>${g}</b>. Baremul din aplicație diferă de cel din pagină (sau elevul avea o versiune veche a testului). Verifică răspunsurile de mai jos.</div>`:''}
+    ${r.block?`<div class="bad">${esc(r.block)}</div>`:`<select data-p="${r.i}" style="margin-top:4px;width:100%"><option value="0">— alege persoana —</option>${st.people.map((p,k)=>p.name?`<option value="${k+1}" ${r.idx===k+1?'selected':''}>${esc(p.name)} (${esc(p.group)})</option>`:'').join('')}</select>${r.warn?`<div class="mut">${esc(r.warn)}</div>`:''}${det.length||diff?`<details ${diff?'open':''} style="margin-top:4px"><summary class="mut">Greșite (${det.length})</summary>${det.map(esc).join('<br>')||'—'}</details>`:''}`}</div>`;}).join('')+
     (keyOk?`<button class="btn" id="impadd">Adaugă selectate</button>`:'');
   box.querySelectorAll('[data-i]').forEach(c=>c.onchange=()=>{impRows[+c.dataset.i].on=c.checked;});
   box.querySelectorAll('[data-p]').forEach(s=>s.onchange=()=>{const r=impRows[+s.dataset.p];r.idx=+s.value;r.how=r.idx?'exact':'none';r.on=!!r.idx;renderImport();});
@@ -821,6 +880,76 @@ function startDirect(idx){
   };
   draw();
 }
+// ---------- Test Tunet: quick score entry ----------
+function setDirect(idx,score){ // score === null removes the result (absent)
+  const T0=activeTest()||findTest(),ex=T0?T0.results.findIndex(x=>x.idx===idx):-1;
+  if(score===null){if(ex>=0){T0.results.splice(ex,1);save();}return;}
+  const T=ensureTest(),old=ex>=0?T.results[ex]:null,bonus=old&&old.bonus?old.bonus:0;
+  const entry={idx,scores:[0,0,0],total:Math.round(score)+bonus,t:old?old.t:Date.now(),issues:0,v:2,direct:true};
+  if(bonus)entry.bonus=bonus;
+  if(old)T.results[ex]=entry;else T.results.push(entry);
+  T.max=maxTotal();save();
+}
+function quickHtml(){
+  const T=activeTest()||findTest(),by=new Map((T?T.results:[]).map(r=>[r.idx,r]));
+  const named=st.people.map((p,i)=>({i:i+1,p})).filter(x=>x.p.name);
+  if(!named.length)return `<div class="card"><b>Introducere rapidă</b><div class="mut">Adaugă mai întâi copiii în fila Persoane.</div></div>`;
+  return `<div class="card"><b>Introducere rapidă a notelor</b><div class="mut" style="margin-bottom:6px">Scrie nota fiecărui copil (0–${maxTotal()}). Gol = absent. Apasă „Gata” / Enter ca să treci la următorul.</div>${
+    named.map(x=>{const r=by.get(x.i);return `<div class="qrow"><span><b>${esc(x.p.name)}</b> <span class="mut">${esc(x.p.group)}</span>${r&&r.bonus?` <span class="mut">(+${r.bonus} bonus)</span>`:''}</span><input type="number" inputmode="numeric" enterkeyhint="next" min="0" max="${maxTotal()}" data-q="${x.i}" value="${r?r.total-(r.bonus||0):''}"></div>`;}).join('')}</div>`;
+}
+function wireQuick(){
+  document.querySelectorAll('#list [data-q]').forEach(inp=>inp.onchange=()=>{
+    const idx=+inp.dataset.q,v=inp.value.trim();
+    if(v===''){setDirect(idx,null);}
+    else{const n=Number(v);if(!Number.isFinite(n)||n<0||n>maxTotal()){toast(`Nota trebuie să fie între 0 și ${maxTotal()}.`);inp.value='';return;}setDirect(idx,n);}
+    const all=[...document.querySelectorAll('#list [data-q]')],pos=all.findIndex(x=>x===inp);
+    const y=window.scrollY;renderList();window.scrollTo(0,y);
+    const nx=document.querySelectorAll('#list [data-q]')[pos+1];if(nx&&v!=='')nx.focus();
+  });
+}
+
+// ---------- class mode: activity bonus points ----------
+let clsStep=(()=>{try{return Math.max(1,+localStorage.getItem('tf_step')||1);}catch(e){return 1;}})();
+let clsGroup='',clsSort='list';
+const actTotal=idx=>st.act.reduce((a,e)=>e.idx===idx?a+e.p:a,0);
+const actToday=idx=>{const d=dstr(Date.now());return st.act.reduce((a,e)=>e.idx===idx&&dstr(e.t)===d?a+e.p:a,0);};
+const fmtP=n=>(n>0?'+':'')+n;
+function clsInfo(idx){const t=actToday(idx),T=actTotal(idx);return `azi ${fmtP(t)} · total ${fmtP(T)}`;}
+function clsHeader(){
+  const d=dstr(Date.now()),ev=st.act.filter(e=>dstr(e.t)===d),sum=ev.reduce((a,e)=>a+e.p,0),last=st.act[st.act.length-1];
+  const el=$('#clsbar');if(!el)return;
+  el.innerHTML=`<div class="mut">Azi: <b>${fmtP(sum)}</b> puncte · ${new Set(ev.map(e=>e.idx)).size} copii</div>
+    <button class="btn sec sm" id="clsundo" ${last?'':'disabled'} style="margin:6px 0 0">↩ Anulează${last?': '+esc(pname(last.idx))+' '+fmtP(last.p):''}</button>`;
+  $('#clsundo').onclick=()=>{const e=st.act.pop();if(!e)return;save();updateClsRow(e.idx);clsHeader();};
+}
+function updateClsRow(idx,flash){
+  const row=document.querySelector(`.crow[data-i="${idx}"]`);if(!row)return;
+  row.querySelector('.ci').textContent=clsInfo(idx);
+  if(flash){row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),450);}
+}
+function renderClass(){
+  const box=$('#classv');
+  let list=st.people.map((p,i)=>({i:i+1,p})).filter(x=>x.p.name&&(!clsGroup||x.p.group===clsGroup));
+  if(clsSort==='name')list.sort((a,b)=>a.p.name.localeCompare(b.p.name));
+  else if(clsSort==='today')list.sort((a,b)=>actToday(b.i)-actToday(a.i)||a.i-b.i);
+  const groups=[...new Set(st.people.filter(p=>p.name&&p.group).map(p=>p.group))].sort((a,b)=>GROUPS.indexOf(a)-GROUPS.indexOf(b));
+  box.innerHTML=`<div class="card" style="position:sticky;top:6px;z-index:3">
+    <div class="row" style="flex-wrap:wrap"><span class="mut">Puncte pe apăsare:</span>${[1,2,5].map(n=>`<button class="chip ${clsStep===n?'on':''}" data-step="${n}">${n}</button>`).join('')}</div>
+    <div id="clsbar" style="margin-top:6px"></div></div>
+  <div class="card"><div class="row"><select id="clsg"><option value="">Toate grupele</option>${groups.map(g=>`<option value="${esc(g)}" ${g===clsGroup?'selected':''}>${esc(g)}</option>`).join('')}</select>
+    <select id="clss"><option value="list">Ordinea din listă</option><option value="name">Alfabetic</option><option value="today">Cei mai activi azi</option></select></div>
+    ${list.length?list.map(x=>`<div class="crow" data-i="${x.i}"><div class="cn"><b>${esc(x.p.name)}</b><div class="mut ci">${clsInfo(x.i)}</div></div><button class="cm" data-d="-1">−</button><button class="cp" data-d="1">+${clsStep}</button></div>`).join(''):'<div class="mut" style="margin-top:8px">Niciun copil în această grupă. Adaugă nume în fila Persoane.</div>'}
+    <div class="mut" style="margin-top:8px">Punctele de activitate se adună separat de note și apar în fila Progres. „−” scade tot ${clsStep}.</div></div>`;
+  $('#clss').value=clsSort;
+  box.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{clsStep=+b.dataset.step;try{localStorage.setItem('tf_step',clsStep);}catch(e){}renderClass();});
+  $('#clsg').onchange=e=>{clsGroup=e.target.value;renderClass();};
+  $('#clss').onchange=e=>{clsSort=e.target.value;renderClass();};
+  box.querySelectorAll('.crow button').forEach(b=>b.onclick=()=>{
+    const idx=+b.closest('.crow').dataset.i,d=+b.dataset.d*clsStep;
+    st.act.push({idx,p:d,t:Date.now()});save();updateClsRow(idx,d>0);clsHeader();
+  });
+  clsHeader();
+}
 function renderList(){
   const box=$('#list'),res=sortedResults();
   const act=activeTest();
@@ -828,18 +957,19 @@ function renderList(){
     <select id="tsel">${st.tests.slice().sort((a,b)=>a.date-b.date).map(t=>`<option value="${t.id}" ${act&&act.id===t.id?'selected':''}>${esc(t.title)} · ${fmtDate(t.date)} · ${t.results.length} rezultate</option>`).join('')}${act?'':`<option value="" selected>${esc(st.settings.title)} · test nou</option>`}<option value="__new">➕ Test nou…</option></select>
     <label class="mut" style="display:block;margin-top:8px">Data testului</label>
     <input type="date" id="tdate" value="${dstr(act?act.date:(st.draftDate||Date.now()))}">
-    <div class="mut" style="margin-top:6px">Testele sunt legate de titlu + capitole: dacă le pui la fel ca la un test vechi, ești din nou în acel test.</div></div>
+    <div class="mut" style="margin-top:6px">${TUNET?'Testele sunt legate de titlu: dacă pui același titlu ca la un test vechi, ești din nou în acel test.':'Testele sunt legate de titlu + capitole: dacă le pui la fel ca la un test vechi, ești din nou în acel test.'}</div></div>
+  ${TUNET?quickHtml():''}
   <div class="card">
-    <select id="sort"><option value="time">Ordinea scanării</option><option value="list">Ordinea din listă</option><option value="name">După nume</option><option value="group">După grupă</option><option value="score">După scor</option></select>
-    <button class="btn sec" id="dirbtn">➕ Notă directă (fără răspunsuri)</button>
+    <select id="sort"><option value="time">${TUNET?'Ordinea introducerii':'Ordinea scanării'}</option><option value="list">Ordinea din listă</option><option value="name">După nume</option><option value="group">După grupă</option><option value="score">După scor</option></select>
+    <button class="btn sec" id="dirbtn">${TUNET?'➕ Notă cu bonus (formular)':'➕ Notă directă (fără răspunsuri)'}</button>
     <button class="btn" id="cp">Copiază pentru WhatsApp</button>
     ${navigator.share?'<button class="btn sec" id="sh">Trimite…</button>':''}
   </div>
   <div class="card">${res.length?(R().length?'<div class="mut" style="margin-bottom:4px">Atinge un rezultat ca să-l corectezi · trage-l spre stânga ca să-l ștergi</div>':'<div class="mut" style="margin-bottom:4px">Niciun rezultat încă.</div>')+res.map(e=>e.absent?`<div class="arow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span></div><div class="row"><span class="dot" style="background:var(--line)"></span><b class="mut">absent</b></div></div>`:`<div class="swipe" data-idx="${e.idx}"><div class="sbg">Șterge</div><div class="srow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span><div class="mut">${e.direct?'notă directă':e.scores.join(' / ')}${e.bonus?' · bonus '+(e.bonus>0?'+':'')+e.bonus:''}${e.issues?' · '+e.issues+' neclare':''}</div></div><div class="row"><span class="dot" style="background:${scoreColor(e.total)}"></span><b>${e.total}/${maxTotal()}</b></div></div></div>`).join(''):'<div class="mut">Niciun rezultat încă.</div>'}</div>
-  ${statsHtml()}${importHtml()}
+  ${TUNET?'':statsHtml()+importHtml()}
   ${R().length?'<button class="btn sec" id="clr">Șterge toate rezultatele acestui test</button>':''}`;
   $('#dirbtn').onclick=()=>startDirect(0);
-  wireStats();wireImport();
+  if(TUNET)wireQuick();else{wireStats();wireImport();}
   $('#sort').value=sortMode;$('#sort').onchange=e=>{sortMode=e.target.value;renderList();};
   $('#cp').onclick=()=>copyText(shareText());
   if($('#sh'))$('#sh').onclick=()=>navigator.share({text:shareText()}).catch(()=>{});
@@ -922,8 +1052,11 @@ function renderProgress(){
   const avgTests=tests.map((t,k)=>({...t,map:{0:CA[k].avg}}));
   const avgChart=personChart(0,avgTests);
   const r1=x=>Math.round(x*10)/10;
+  const allPct=[];tests.forEach(t=>Object.values(t.map).forEach(v=>allPct.push(v*100/t.max)));
+  const overall=allPct.length?allPct.reduce((a,b)=>a+b,0)/allPct.length*maxTotal()/100:null;   // every grade of every test counts once
+  const hasAct=st.act.length>0;
   const rows=[];
-  for(let i=1;i<=31;i++){
+  for(let i=1;i<=NP;i++){
     const sc=tests.map(t=>t.map[i]);
     const have=sc.map((v,k)=>v==null?null:v*100/tests[k].max).filter(v=>v!=null);
     if(!have.length)continue;
@@ -933,10 +1066,10 @@ function renderProgress(){
   else if(pSort==='avg')rows.sort((a,b)=>b.avg-a.avg);
   else rows.sort((a,b)=>(b.delta==null?-1e9:b.delta)-(a.delta==null?-1e9:a.delta));
   const dcell=d=>d==null?'<span class="mut">–</span>':`<b style="color:var(--${d>0?'ok':d<0?'bad':'mut'})">${d>0?'▲ +'+d:d<0?'▼ '+d:'= 0'}</b>`;
-  const table=rows.length?`<div class="tw"><table class="pt"><thead><tr><th>Nume</th>${tests.map(t=>`<th>${esc(t.name)}<div>${fmtDate(t.date)}</div></th>`).join('')}<th>Progres</th><th>Medie</th></tr></thead><tbody>${
-    rows.map(r=>`<tr><td>${esc(pname(r.i))}</td>${r.sc.map((v,k)=>v==null?'<td class="mut">–</td>':`<td><span class="dot i" style="background:${scoreColor(v,tests[k].max)}"></span>${v}</td>`).join('')}<td>${dcell(r.delta)}</td><td>${r.avg}</td></tr>`).join('')
-  }<tr style="border-top:2px solid var(--line)"><td><b>Media clasei</b></td>${CA.map((a,k)=>`<td><b>${a.avg==null?'–':r1(a.avg)}</b><div class="mut" style="font-size:11px">${a.n} elevi</div></td>`).join('')}<td>${(()=>{const f=CA.map((a,k)=>a.avg==null?null:a.avg*100/tests[k].max).filter(v=>v!=null);return f.length>1?dcell(Math.round(f[f.length-1]-f[0])):'<span class="mut">–</span>';})()}</td><td></td></tr></tbody></table></div>`:'<div class="mut">Încă nu există rezultate. Scanează și salvează rezultate; progresul apare după cel puțin două teste.</div>';
-  box.innerHTML=`${avgChart?`<div class="card"><b>Media notelor la fiecare test</b><div class="mut">Atinge o bulină ca să vezi testul și media.</div><div class="spark" id="avgspark" style="margin-top:6px">${avgChart}<div class="tip"></div></div></div>`:''}
+  const table=rows.length?`<div class="tw"><table class="pt"><thead><tr><th>Nume</th>${tests.map(t=>`<th>${esc(t.name)}<div>${fmtDate(t.date)}</div></th>`).join('')}<th>Progres</th><th>Medie</th>${hasAct?'<th>Activ.</th>':''}</tr></thead><tbody>${
+    rows.map(r=>`<tr><td>${esc(pname(r.i))}</td>${r.sc.map((v,k)=>v==null?'<td class="mut">–</td>':`<td><span class="dot i" style="background:${scoreColor(v,tests[k].max)}"></span>${v}</td>`).join('')}<td>${dcell(r.delta)}</td><td>${r.avg}</td>${hasAct?`<td>${actTotal(r.i)?fmtP(actTotal(r.i)):'<span class="mut">–</span>'}</td>`:''}</tr>`).join('')
+  }<tr style="border-top:2px solid var(--line)"><td><b>Media clasei</b></td>${CA.map((a,k)=>`<td><b>${a.avg==null?'–':r1(a.avg)}</b><div class="mut" style="font-size:11px">${a.n} elevi</div></td>`).join('')}<td>${(()=>{const f=CA.map((a,k)=>a.avg==null?null:a.avg*100/tests[k].max).filter(v=>v!=null);return f.length>1?dcell(Math.round(f[f.length-1]-f[0])):'<span class="mut">–</span>';})()}</td><td><b>${overall==null?'–':r1(overall)}</b></td>${hasAct?`<td><b>${fmtP(st.act.reduce((a,e)=>a+e.p,0))}</b></td>`:''}</tr></tbody></table></div>`:'<div class="mut">Încă nu există rezultate. Scanează și salvează rezultate; progresul apare după cel puțin două teste.</div>';
+  box.innerHTML=`${overall==null?'':`<div class="card"><div class="mut">Media clasă — toate notele la toate testele</div><div class="big">${r1(overall)} <span class="mut" style="font-size:18px;font-weight:400">/ ${maxTotal()}</span></div><div class="mut">${tests.length} ${tests.length===1?'test':'teste'} · ${allPct.length} note · fiecare notă contează la fel${hasAct?` · activitate totală: ${fmtP(st.act.reduce((a,e)=>a+e.p,0))} puncte`:''}</div></div>`}${avgChart?`<div class="card"><b>Media notelor la fiecare test</b><div class="mut">Atinge o bulină ca să vezi testul și media.</div><div class="spark" id="avgspark" style="margin-top:6px">${avgChart}<div class="tip"></div></div></div>`:''}
   <div class="card">
     <select id="psort"><option value="delta">Cel mai mare progres primul</option><option value="avg">După medie</option><option value="name">După nume</option></select>
     ${table}
@@ -974,8 +1107,10 @@ function renderProgress(){
 function renderPeople(){
   const box=$('#people');
   const all=testSeries(),on=st.settings.charts!==false,series=on?all:[];
-  box.innerHTML=`<div class="card mut">Fiecare persoană are cifrele din căsuța gri. Elevul completează exact acele cerculețe la cod.${all.length?`<label class="row" style="justify-content:space-between;margin-top:10px;color:var(--ink);font-size:15px"><span>📈 Arată graficele</span><input type="checkbox" id="chtog" ${on?'checked':''} style="width:22px;height:22px"></label>`:''}${series.length?'<br><br><b>Graficul</b> de sub nume: fiecare punct e un test, de la stânga la dreapta (sus = notă mare). Linie verde = a urcat, roșie = a coborât, gri = la fel, punctată = a lipsit de la un test.':''}</div>
-  <div class="card">${st.people.map((p,i)=>{const ch=personChart(i+1,series);return `<div class="prow"><b>${i+1}</b><span class="mut">⚪ ${codeOf(i+1)}</span><input data-n="${i}" value="${esc(p.name)}" placeholder="Nume"><input data-g="${i}" list="groups" value="${esc(p.group)}" placeholder="Grupa"></div>${ch?`<div class="spark">${ch}<div class="tip"></div></div>`:''}`;}).join('')}
+  const shown=TUNET?Math.min(NP,Math.max(10,(st.people.map((p,i)=>p.name?i+1:0).reduce((a,b)=>Math.max(a,b),0))+5+(renderPeople.more||0))):NP;
+  box.innerHTML=`<div class="card mut">${TUNET?'Scrie numele copiilor și grupa (0-1, 2-3, 4-5). Nu au nevoie de cod: notele se introduc direct.':'Fiecare persoană are cifrele din căsuța gri. Elevul completează exact acele cerculețe la cod.'}${all.length?`<label class="row" style="justify-content:space-between;margin-top:10px;color:var(--ink);font-size:15px"><span>📈 Arată graficele</span><input type="checkbox" id="chtog" ${on?'checked':''} style="width:22px;height:22px"></label>`:''}${series.length?'<br><br><b>Graficul</b> de sub nume: fiecare punct e un test, de la stânga la dreapta (sus = notă mare). Linie verde = a urcat, roșie = a coborât, gri = la fel, punctată = a lipsit de la un test.':''}</div>
+  <div class="card">${st.people.slice(0,shown).map((p,i)=>{const ch=personChart(i+1,series);return `<div class="prow"${TUNET?' style="grid-template-columns:28px 1fr 80px"':''}><b>${i+1}</b>${TUNET?'':`<span class="mut">⚪ ${codeOf(i+1)}</span>`}<input data-n="${i}" value="${esc(p.name)}" placeholder="Nume"><input data-g="${i}" list="groups" value="${esc(p.group)}" placeholder="Grupa"></div>${ch?`<div class="spark">${ch}<div class="tip"></div></div>`:''}`;}).join('')}
+  ${TUNET&&shown<NP?'<button class="btn sec sm" id="morep">➕ Încă 5 locuri</button>':''}
   <datalist id="groups">${GROUPS.map(g=>`<option value="${g}">`).join('')}</datalist></div>
   <details class="card"><summary>Lipește o listă (o persoană pe linie: Nume ; grupa)</summary>
     <textarea id="bulk" rows="6" placeholder="Ana Pop ; 10-11&#10;Ion Radu ; 18-35"></textarea>
@@ -993,11 +1128,12 @@ function renderPeople(){
     tip.innerHTML=v==null?`${esc(t.name)} · ${fmtDate(t.date)}: <b>a lipsit</b>`:`<span class="dot i" style="background:${scoreColor(v,t.max)}"></span>${esc(t.name)} · ${fmtDate(t.date)}: <b>${v}/${t.max}</b>`;
     tip.classList.add('on');
   }));
+  if($('#morep'))$('#morep').onclick=()=>{renderPeople.more=(renderPeople.more||0)+5;renderPeople();};
   if($('#chtog'))$('#chtog').onchange=e=>{st.settings.charts=e.target.checked;save();renderPeople();};
   box.querySelectorAll('[data-n]').forEach(i=>i.oninput=()=>{st.people[+i.dataset.n].name=i.value;save();});
   box.querySelectorAll('[data-g]').forEach(i=>i.oninput=()=>{st.people[+i.dataset.g].group=i.value;save();});
   $('#bulkgo').onclick=()=>{
-    const lines=$('#bulk').value.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,31);
+    const lines=$('#bulk').value.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,NP);
     if(!lines.length)return;
     if(!confirm('Înlocuiești persoanele #1–#'+lines.length+' cu această listă?'))return;
     lines.forEach((l,i)=>{const [n,g]=l.split(';').map(x=>x.trim());st.people[i]={name:n||'',group:g||''};});
@@ -1056,12 +1192,12 @@ function applyKey(out){
 // ---------- settings ----------
 function renderSet(){
   const s=st.settings,box=$('#set');
-  box.innerHTML=`<div class="card"><label class="mut">Titlul testului</label><input id="s-title" value="${esc(s.title)}">
-    <label class="mut">Capitole (se completează singure din titlu, ex. „… 16-18”)</label><div class="row">${s.chapters.map((c,i)=>`<input data-ch="${i}" value="${esc(c)}">`).join('')}</div>
+  box.innerHTML=`<div class="card"><b>${TUNET?'Test Tunet':'Test Fulger'}</b> <span class="mut">— date separate de celălalt program</span><br><label class="mut">Titlul testului</label><input id="s-title" value="${esc(s.title)}">
+    ${TUNET?`<label class="mut">Punctaj maxim al testului (notele se scriu de la 0 la acest număr)</label><input id="s-tmax" type="number" min="1" value="${s.tmax}">`:`<label class="mut">Capitole (se completează singure din titlu, ex. „… 16-18”)</label><div class="row">${s.chapters.map((c,i)=>`<input data-ch="${i}" value="${esc(c)}">`).join('')}</div>
     <label class="mut">Puncte pe întrebare</label><input id="s-pts" type="number" min="1" value="${s.pts}">
     <label class="mut">Puncte din oficiu (scorul merge de la ${s.base} la ${s.base+30*s.pts})</label><input id="s-base" type="number" min="0" value="${s.base}">
     <label class="mut">Sensibilitate la completare: <b id="thv">${s.thr}</b> (mai mic = acceptă marcaje mai ușoare, mai mare = mai strict)</label>
-    <input id="s-thr" type="range" min="0.3" max="0.85" step="0.05" value="${s.thr}"></div>
+    <input id="s-thr" type="range" min="0.3" max="0.85" step="0.05" value="${s.thr}">`}</div>
   <div class="card"><b>Copie de siguranță</b>
     <button class="btn sec" id="bk">Copiază backup</button>
     <textarea id="rs" rows="3" placeholder="Lipește aici un backup ca să restaurezi"></textarea>
@@ -1072,9 +1208,12 @@ function renderSet(){
   $('#s-title').oninput=e=>{s.title=e.target.value;const ch=chaptersFromTitle(s.title);if(ch){s.chapters=ch;box.querySelectorAll('[data-ch]').forEach((i,k)=>i.value=ch[k]);}save();};
   $('#s-title').onchange=resolveActive;
   box.querySelectorAll('[data-ch]').forEach(i=>{i.oninput=()=>{s.chapters[+i.dataset.ch]=i.value;save();};i.onchange=resolveActive;});
-  $('#s-pts').oninput=e=>{s.pts=Math.max(1,+e.target.value||3);save();};
-  $('#s-base').onchange=e=>{s.base=Math.max(0,+e.target.value||0);save();renderSet();};
-  $('#s-thr').oninput=e=>{s.thr=+e.target.value;$('#thv').textContent=s.thr;save();};
+  if(TUNET){$('#s-tmax').onchange=e=>{s.tmax=Math.max(1,Math.round(+e.target.value||100));save();renderSet();};}
+  else{
+    $('#s-pts').oninput=e=>{s.pts=Math.max(1,+e.target.value||3);save();};
+    $('#s-base').onchange=e=>{s.base=Math.max(0,+e.target.value||0);save();renderSet();};
+    $('#s-thr').oninput=e=>{s.thr=+e.target.value;$('#thv').textContent=s.thr;save();};
+  }
   $('#bk').onclick=()=>copyText(JSON.stringify(st));
   $('#rsgo').onclick=()=>restoreBackup(false);
   $('#rsmerge').onclick=()=>restoreBackup(true);
@@ -1085,6 +1224,8 @@ function parseBackup(){
   try{
     const o=JSON.parse(t.slice(i,j+1));
     if(!o||typeof o!=='object'||!['settings','people','tests','results','history','key'].some(k=>k in o))throw 0;
+    const from=o.app==='tunet'?'tunet':'fulger';
+    if(from!==APP){toast(`Acesta este un backup de la Test ${from==='tunet'?'Tunet':'Fulger'}. Deschide acel program ca să-l restaurezi (butoanele de sus).`,8000);return null;}
     return normalize(o);
   }catch(e){toast('Acesta nu este un backup valid.');return null;}
 }
@@ -1096,6 +1237,7 @@ function restoreBackup(merge){
   }
   let np=0,nt=0,nr=0;
   b.people.forEach((p,i)=>{const q=st.people[i];if(!q.name&&p.name){q.name=p.name;np++;}if(!q.group&&p.group)q.group=p.group;});
+  {const have=new Set(st.act.map(a=>a.idx+'|'+a.t+'|'+a.p));b.act.forEach(a=>{if(!have.has(a.idx+'|'+a.t+'|'+a.p))st.act.push(a);});st.act.sort((x,y)=>x.t-y.t);}
   b.tests.forEach(bt=>{
     const at=st.tests.find(t=>t.title===bt.title&&sameCh(t.chapters,bt.chapters));
     if(!at){if(st.tests.some(t=>t.id===bt.id))bt.id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);st.tests.push(bt);nt++;nr+=bt.results.length;return;}
@@ -1106,7 +1248,23 @@ function restoreBackup(merge){
   if(!st.key.flat().some(Boolean)&&b.key.flat().some(Boolean)){st.key=b.key;}
   save();renderSet();toast(`Adăugat: ${np} persoane, ${nt} teste noi, ${nr} rezultate.`,6000);
 }
-show('scan');
+// ---------- app bar (Fulger | Tunet) ----------
+(function(){
+  document.title=TUNET?'Test Tunet':'Test Fulger';
+  const m=document.querySelector('meta[name=apple-mobile-web-app-title]');if(m)m.content=document.title;
+  if(TUNET){
+    document.documentElement.style.setProperty('--pri','#7c3aed');
+    const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content='#7c3aed';
+    document.querySelectorAll('nav button[data-v=scan],nav button[data-v=key]').forEach(b=>b.style.display='none');
+  }
+  $('#appbar').innerHTML=`<button data-a="fulger" class="${TUNET?'':'on'}">⚡ Test Fulger</button><button data-a="tunet" class="${TUNET?'on':''}">🔔 Test Tunet</button>`;
+  $('#appbar').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if((b.dataset.a==='tunet')===TUNET)return;
+    try{localStorage.setItem('tf_app',b.dataset.a);}catch(e){}
+    const u=new URL(location.href);u.searchParams.set('app',b.dataset.a);location.href=u.href;
+  });
+})();
+show(TUNET?'list':'scan');
 </script>
 </body>
 </html>
