@@ -19,12 +19,10 @@ Cel ce-i ducea armele n-a voit, căci era slujitorul lui. Şi Saul şi-a luat sa
 AF | v.5 | A | 5
 Cel ce ducea armele lui Saul, văzându-l mort, s-a aruncat şi el în sabia lui şi a murit împreună cu el.
 
---Astfel au pierit în acelaşi timp şi în aceeaşi zi Saul şi cei trei fii ai lui, cel ce-i purta armele şi toţi oamenii lui.
-
 ABC | v.6 | a | 6
 Cine a pierit în aceeași zi?
 > Astfel au pierit în acelaşi timp şi în aceeaşi zi Saul şi cei trei fii ai lui, cel ce-i purta armele şi toţi oamenii lui.
-a) Toți oamenii lui.
+a) Toți oamenii lui Saul.
 b) Toți fii lui Saul.
 c) Tot Israelul.
 
@@ -60,7 +58,7 @@ c) alt număr.
 
 AF | v.1 | F | 1
 După moartea lui Saul, David, după ce bătuse pe amaleciţi, se întorsese de trei zile la Ghibea.
-> După moartea lui Saul, David, după ce bătuse pe amaleciţi, se întorsese de două zile la *Ţiclag*.
+> După moartea lui Saul, David, după ce bătuse pe amaleciţi, se întorsese de *două* zile la *Ţiclag*.
 
 AF | v.5 | A | 2
 David a zis tânărului care-i aducea aceste veşti: „De unde ştii că Saul şi fiul său Ionatan au murit?”
@@ -78,10 +76,10 @@ David a zis tânărului care-i adusese aceste veşti: „De unde eşti?” Şi e
 
 ABC | v.10 | c | 6
 Ce a zis tânărului că a luat de la Saul?
-> Am luat cununa împărătească de pe capul lui şi brăţara pe care o avea la braţ şi le-am adus aici, domnului meu.”
+> Am luat *cununa* împărătească de pe capul lui şi *brăţara* pe care o avea la braţ şi le-am adus aici, domnului meu.”
 a) cununa și sulița lui.
 b) brățara și sabia lui.
-c) cununa și brățara.
+c) cununa și brățara lui.
 
 ABC | v.14 | b | 7
 Ce a spus David tânărului despre ce făcuse?
@@ -90,12 +88,12 @@ a) „Cum ai putut face asta?”
 b) „Cum nu ți-a fost frică?”
 c) „Cum ai scăpat de acolo?”
 
-ABC | v.14 | b | 8
-Unde zicea David în cântarea lui, să nu se zică ce s-a întamplat?
-a) în Ierusalim.
+ABC | v.20 | b | 8
+Unde zicea David în cântarea lui, să nu se zică ce s-a întamplat cu Saul?
+> Nu spuneţi lucrul acesta în Gat, nu răspândiţi vestea aceasta în uliţele Ascalonului, ca să nu se bucure fetele filistenilor, ca să nu se laude fetelor celor netăiaţi împrejur.
+a) în Israel.
 b) în Gat.
 c) în ulițe.
-> Nu spuneţi lucrul acesta în Gat, nu răspândiţi vestea aceasta în uliţele Ascalonului, ca să nu se bucure fetele filistenilor, ca să nu se laude fetelor celor netăiaţi împrejur.
 
 ABC | v.22 | c | 9
 „ _________ lui Ionatan nu da înapoi niciodată şi _________ lui Saul nu se învârtea niciodată în vânt.”
@@ -105,11 +103,11 @@ b) arcul, sulița
 c) arcul, sabia
 
 ABC | v.17-18 | a | 10
-Cui a poruncit să învețe cântarea de jare?
-> 17. Iată cântarea de jale pe care a alcătuit-o David pentru Saul şi fiul său Ionatan 18.şi pe care a poruncit s-o înveţe copiii lui Iuda. Este numită Cântarea Arcului şi se află scrisă în Cartea Dreptului. 
-a) Toți copii din Iuda.
-b) Tot poporul.
-c) Toți viteji lui David.
+Cui a poruncit David să învețe cântarea de jale?
+> 17. Iată cântarea de jale pe care a alcătuit-o David pentru Saul şi fiul său Ionatan 18. şi pe care a poruncit s-o înveţe copiii lui Iuda. Este numită Cântarea Arcului şi se află scrisă în Cartea Dreptului. 
+a) La toți copii din Iuda.
+b) La tot poporul.
+c) La toți viteji lui David.
 
 # 2 Samuel Cap. 2
 
@@ -124,7 +122,7 @@ AF | v.8 | F | 2
 AF | v.14 | A | 3
 Abner a zis lui Ioab: „Să se scoale tinerii aceştia şi să se bată înaintea noastră!” Ioab a răspuns: „Să se scoale!”
 
-AF | v.14 | F | 4
+AF | v.28 | F | 4
 Şi Ioab a sunat din trâmbiţă şi tot poporul s-a oprit; n-au mai urmărit pe filisteni şi nici nu s-au mai bătut.
 > Şi Ioab a sunat din trâmbiţă şi tot poporul s-a oprit; n-au mai urmărit pe *Israel* şi nici nu s-au mai bătut.
 
@@ -133,24 +131,24 @@ Au luat pe Asael şi l-au îngropat în mormântul tatălui său, la Hebron.
 > Au luat pe Asael şi l-au îngropat în mormântul tatălui său, la *Betleem*. Ioab şi oamenii lui au mers toată noaptea şi li s-au revărsat zorile în Hebron.
 
 ABC | v.9-10 | a | 6
-Peste ce nu a pus Abner împărat pe Iș-Boșet, fiul lui Saul? Câți ani avea?
+Peste ce nu a pus Abner împărat pe Iș-Boșet, fiul lui Saul? Câți ani avea Iș-Boșet?
 > 9. L-a pus împărat peste Galaad, peste gheşuriţi, peste Izreel, peste Efraim, peste Beniamin, peste tot Israelul. 10. Iş-Boşet, fiul lui Saul, era *în vârstă de patruzeci de ani* când s-a făcut împărat al lui Israel şi a domnit doi ani. Numai casa lui Iuda a rămas lipită de David.
 a) peste Gat, 40.
-b) peste Beniamin, 44.
-c) peste Izreel, 36.
+b) peste Beniamin, 40.
+c) peste Izreel, 42.
 
-ABC | v.13 | a | 7
-Ce s-a întamplat între David și Ioab?
-> Ioab, fiul Ţeruiei, şi oamenii lui David au pornit şi ei. S-au întâlnit la iazul din Gabaon şi s-au oprit unii dincoace de iaz şi ceilalţi dincolo. 
+ABC | v.12-13 | a | 7
+Ce s-a întamplat între Abner și Ioab?
+> 12. Abner, fiul lui Ner, şi oamenii lui Iş-Boşet, fiul lui Saul, au ieşit din Mahanaim ca să meargă asupra Gabaonului. 13. Ioab, fiul Ţeruiei, şi oamenii lui David au pornit şi ei. S-au întâlnit la iazul din Gabaon şi s-au oprit unii dincoace de iaz şi ceilalţi dincolo. 
 a) s-au întălnit.
-b) s-au luptat.
+b) s-au luptat îndată.
 c) au negociat împărăția.
 
-ABC | v.13 | c | 8
+ABC | v.15-16 | c | 8
 Câți tineri au înaintat din Benianim pentru Iș-Boșet și dintre inși ai lui David? Ce s-a întămplat?
 > Fiecare, apucând pe potrivnicul lui de cap, i-a împlântat sabia în coastă şi au căzut toţi deodată. Şi locul acela de lângă Gabaon s-a numit Helcat-Haţurim (Locul Săbiilor). 
 a) 12, s-au bătut până seara.
-b) 10, au fost duși la câmul de luptă.
+b) 10, au fost duși la câmpul de luptă.
 c) 12, au căzut toți deodată.
 
 ABC | v.31 | b | 9
