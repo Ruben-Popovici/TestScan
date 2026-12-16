@@ -19,32 +19,28 @@
     margin: 0 auto;
     padding: 16px 22px 64px;
     line-height: 1.65;
-    overflow-x: hidden;
   }
+  /* Bara de sus: selector schiță (dacă există lista.txt) + butoanele mari - / + în dreapta */
   .topbar {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-bottom: 12px;
+    margin-bottom: 24px;
   }
   .picker {
     display: flex;
     align-items: center;
     gap: 8px;
     flex: 1 1 240px;
-    min-width: 0;
   }
   .picker label {
     font-weight: 600;
     color: #334155;
-    flex-shrink: 0;
   }
   .picker select {
     flex: 1;
-    min-width: 0;
-    max-width: 100%;
     font-size: 16px;
     padding: 10px 12px;
     border: 1.5px solid #cbd5e1;
@@ -52,29 +48,12 @@
     background: #f8fafc;
     color: #0f172a;
   }
-  .selected-title-bar {
-    display: none;
-    margin-bottom: 20px;
-    padding: 8px 12px;
-    background: #f1f5f9;
-    border-left: 3px solid #3b6e9c;
-    border-radius: 6px;
-    font-size: 14px;
-    color: #334155;
-    user-select: text;
-    -webkit-user-select: text;
-    word-break: break-word;
-  }
-  .selected-title-bar.show {
-    display: block;
-  }
   .controls {
     display: flex;
     justify-content: flex-end;
     align-items: center;
     gap: 10px;
     margin-left: auto;
-    flex-shrink: 0;
   }
   .controls button {
     width: 52px;
@@ -106,7 +85,6 @@
   /* Stilurile pentru textul formatat */
   #myText {
     font-size: var(--fs);
-    max-width: 100%;
   }
   #myText h1 {
     color: #3b6e9c;
@@ -115,7 +93,6 @@
     text-align: center;
     line-height: 1.3;
     margin: 0 0 1.2em 0;
-    overflow-wrap: break-word;
   }
   #myText h2 {
     color: #2b547e;
@@ -175,12 +152,16 @@
   </div>
 </div>
 
-<div id="selectedTitleBar" class="selected-title-bar"></div>
 <div id="myText"></div>
 
 <script>
+// ================= ÎNCĂRCARE SCHIȚE DIN GITHUB =================
+// Folderul cu fișiere .txt lângă această pagină: schite/<nume>.txt
+// Linkul poate fi: pagina.html?schita=digitalul  (sau ?schita=digitalul.txt)
+// Opțional: schite/lista.txt cu linii de forma:  nume-fisier | Titlu schiță
+// Opțional la începutul fișierului .txt:  @titlu: Titlul schiței
+
 const SCHITE_DIR = "schite/";
-const MAX_LIST_TITLE_LEN = 22;
 
 function esc(s) {
   return s
@@ -196,27 +177,6 @@ function fmt(s) {
     .replace(/(?<![*\w])\*([^*\n]+?)\*(?![*\w])/g, "<b>$1</b>")
     .replace(/(?<![_\w])_([^_\n]+?)_(?![_\w])/g, "<i>$1</i>");
   return s;
-}
-
-function formatListLabel(title, maxLen = MAX_LIST_TITLE_LEN) {
-  const clean = (title || "").trim();
-  if (clean.length <= maxLen) return clean;
-  const edge = 5;
-  const start = clean.slice(0, edge).trimEnd();
-  const end = clean.slice(-edge).trimStart();
-  return `${start}.....${end}`;
-}
-
-function syncSelectedTitleBar(fullTitle) {
-  const bar = document.getElementById("selectedTitleBar");
-  const clean = (fullTitle || "").trim();
-  if (clean.length > MAX_LIST_TITLE_LEN) {
-    bar.textContent = clean;
-    bar.classList.add("show");
-  } else {
-    bar.textContent = "";
-    bar.classList.remove("show");
-  }
 }
 
 function render(raw, root) {
@@ -282,26 +242,14 @@ function buildPicker(list, current, sp) {
   picker.innerHTML =
     '<label for="schitaPick">Schiță:</label>' +
     '<select id="schitaPick">' +
-    list.map((x, i) => {
-      const fullLabel = x.title + (i === 0 ? " (cea mai nouă)" : "");
-      const shortLabel = formatListLabel(fullLabel);
-      return `<option value="${esc(x.file)}" data-full="${esc(fullLabel)}" title="${esc(fullLabel)}"${x.file === current ? " selected" : ""}>${esc(shortLabel)}</option>`;
-    }).join("") +
-    (inList || !current
-      ? ""
-      : `<option value="${esc(current)}" data-full="${esc(current)}" title="${esc(current)}" selected>${esc(formatListLabel(current))}</option>`) +
+    list.map((x, i) =>
+      `<option value="${esc(x.file)}"${x.file === current ? " selected" : ""}>` +
+      `${esc(x.title)}${i === 0 ? " (cea mai nouă)" : ""}</option>`
+    ).join("") +
+    (inList || !current ? "" : `<option value="${esc(current)}" selected>${esc(current)}</option>`) +
     "</select>";
   topbar.prepend(picker);
-
-  const sel = picker.querySelector("select");
-  const currentOpt = sel.options[sel.selectedIndex];
-  if (currentOpt) {
-    syncSelectedTitleBar(currentOpt.dataset.full || currentOpt.textContent);
-  }
-
-  sel.onchange = e => {
-    const opt = e.target.options[e.target.selectedIndex];
-    syncSelectedTitleBar(opt ? (opt.dataset.full || opt.textContent) : "");
+  picker.querySelector("select").onchange = e => {
     const p = new URLSearchParams(sp);
     p.set("schita", e.target.value);
     location.search = "?" + p.toString();
