@@ -19,8 +19,8 @@
     margin: 0 auto;
     padding: 16px 22px 64px;
     line-height: 1.65;
+    overflow-x: hidden;
   }
-  /* Bara de sus: selector schiță (dacă există lista.txt) + butoanele mari - / + în dreapta */
   .topbar {
     display: flex;
     flex-wrap: wrap;
@@ -85,14 +85,43 @@
   /* Stilurile pentru textul formatat */
   #myText {
     font-size: var(--fs);
+    max-width: 100%;
   }
   #myText h1 {
+    position: relative;
     color: #3b6e9c;
     font-size: 1.65em;
     font-weight: 700;
     text-align: center;
     line-height: 1.3;
     margin: 0 0 1.2em 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+  /* Când titlul este lung: afișăm scurtat "Acesta.....lung", dar păstrăm textul complet selectabil */
+  #myText h1.is-long .h1-visual {
+    display: inline-block;
+    max-width: 100%;
+    white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #myText h1.is-long .h1-select-text {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    color: transparent;
+    background: transparent;
+    white-space: normal;
+    text-align: left;
+    pointer-events: none;
+    z-index: 2;
+  }
+  #myText h1.is-long::selection,
+  #myText h1.is-long .h1-select-text::selection {
+    background: #bfdbfe;
+    color: #1e3a8a;
   }
   #myText h2 {
     color: #2b547e;
@@ -155,12 +184,6 @@
 <div id="myText"></div>
 
 <script>
-// ================= ÎNCĂRCARE SCHIȚE DIN GITHUB =================
-// Folderul cu fișiere .txt lângă această pagină: schite/<nume>.txt
-// Linkul poate fi: pagina.html?schita=digitalul  (sau ?schita=digitalul.txt)
-// Opțional: schite/lista.txt cu linii de forma:  nume-fisier | Titlu schiță
-// Opțional la începutul fișierului .txt:  @titlu: Titlul schiței
-
 const SCHITE_DIR = "schite/";
 
 function esc(s) {
@@ -179,6 +202,36 @@ function fmt(s) {
   return s;
 }
 
+function makeMiddleTruncate(plainText, edgeChars = 5, dots = ".....") {
+  const clean = plainText.trim();
+  if (clean.length <= edgeChars * 2 + dots.length) return clean;
+  const start = clean.slice(0, edgeChars).trimEnd();
+  const end = clean.slice(-edgeChars).trimStart();
+  return `${start}${dots}${end}`;
+}
+
+function syncLongTitles(root) {
+  const headings = root.querySelectorAll("h1");
+  headings.forEach(h1 => {
+    const raw = h1.dataset.rawTitle || "";
+    h1.classList.remove("is-long");
+    h1.removeAttribute("title");
+    h1.innerHTML = fmt(raw);
+
+    // Verificăm dacă titlul depășește o linie / lățimea disponibilă
+    const isOverflowing = h1.scrollWidth > h1.clientWidth + 1 || h1.getBoundingClientRect().height > parseFloat(getComputedStyle(h1).lineHeight) * 1.35;
+    if (isOverflowing) {
+      const plain = h1.textContent.trim();
+      const shortVis = makeMiddleTruncate(plain, 6, ".....");
+      h1.classList.add("is-long");
+      h1.setAttribute("title", plain);
+      h1.innerHTML =
+        `<span class="h1-visual" aria-hidden="true">${esc(shortVis)}</span>` +
+        `<span class="h1-select-text">${fmt(raw)}</span>`;
+    }
+  });
+}
+
 function render(raw, root) {
   const blocks = raw.trim().split(/\n\s*\n/);
   root.innerHTML = blocks.map(block => {
@@ -186,13 +239,18 @@ function render(raw, root) {
     if (!b) return "";
     if (b.startsWith("### ")) return `<h3>${fmt(b.slice(4))}</h3>`;
     if (b.startsWith("## ")) return `<h2>${fmt(b.slice(3))}</h2>`;
-    if (b.startsWith("# ")) return `<h1>${fmt(b.slice(2))}</h1>`;
+    if (b.startsWith("# ")) {
+      const t = b.slice(2);
+      return `<h1 data-raw-title="${esc(t)}">${fmt(t)}</h1>`;
+    }
     if (b.startsWith(">")) {
       const q = b.split("\n").map(l => l.replace(/^>\s?/, "")).join("<br>");
       return `<blockquote>${fmt(q)}</blockquote>`;
     }
     return `<p>${fmt(b.replace(/\n/g, " "))}</p>`;
   }).join("");
+
+  requestAnimationFrame(() => syncLongTitles(root));
 }
 
 function parseHeader(raw) {
@@ -314,10 +372,12 @@ start();
 // ================= AJUSTARE DIMENSIUNE TEXT =================
 let size = 19;
 const sizeVal = document.getElementById("sizeVal");
+const myTextEl = document.getElementById("myText");
 
 function applySize() {
   document.documentElement.style.setProperty("--fs", size + "px");
   sizeVal.textContent = size + "px";
+  syncLongTitles(myTextEl);
 }
 
 document.getElementById("btnMinus").onclick = () => {
@@ -329,6 +389,7 @@ document.getElementById("btnPlus").onclick = () => {
 sizeVal.onclick = () => {
   size = 19; applySize();
 };
+window.addEventListener("resize", () => syncLongTitles(myTextEl));
 </script>
 </body>
 </html>
