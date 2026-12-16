@@ -27,20 +27,24 @@
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-bottom: 24px;
+    margin-bottom: 12px;
   }
   .picker {
     display: flex;
     align-items: center;
     gap: 8px;
     flex: 1 1 240px;
+    min-width: 0;
   }
   .picker label {
     font-weight: 600;
     color: #334155;
+    flex-shrink: 0;
   }
   .picker select {
     flex: 1;
+    min-width: 0;
+    max-width: 100%;
     font-size: 16px;
     padding: 10px 12px;
     border: 1.5px solid #cbd5e1;
@@ -48,12 +52,29 @@
     background: #f8fafc;
     color: #0f172a;
   }
+  .selected-title-bar {
+    display: none;
+    margin-bottom: 20px;
+    padding: 8px 12px;
+    background: #f1f5f9;
+    border-left: 3px solid #3b6e9c;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #334155;
+    user-select: text;
+    -webkit-user-select: text;
+    word-break: break-word;
+  }
+  .selected-title-bar.show {
+    display: block;
+  }
   .controls {
     display: flex;
     justify-content: flex-end;
     align-items: center;
     gap: 10px;
     margin-left: auto;
+    flex-shrink: 0;
   }
   .controls button {
     width: 52px;
@@ -88,40 +109,13 @@
     max-width: 100%;
   }
   #myText h1 {
-    position: relative;
     color: #3b6e9c;
     font-size: 1.65em;
     font-weight: 700;
     text-align: center;
     line-height: 1.3;
     margin: 0 0 1.2em 0;
-    max-width: 100%;
     overflow-wrap: break-word;
-  }
-  /* Când titlul este lung: afișăm scurtat "Acesta.....lung", dar păstrăm textul complet selectabil */
-  #myText h1.is-long .h1-visual {
-    display: inline-block;
-    max-width: 100%;
-    white-space: nowrap;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  #myText h1.is-long .h1-select-text {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    color: transparent;
-    background: transparent;
-    white-space: normal;
-    text-align: left;
-    pointer-events: none;
-    z-index: 2;
-  }
-  #myText h1.is-long::selection,
-  #myText h1.is-long .h1-select-text::selection {
-    background: #bfdbfe;
-    color: #1e3a8a;
   }
   #myText h2 {
     color: #2b547e;
@@ -181,10 +175,12 @@
   </div>
 </div>
 
+<div id="selectedTitleBar" class="selected-title-bar"></div>
 <div id="myText"></div>
 
 <script>
 const SCHITE_DIR = "schite/";
+const MAX_LIST_TITLE_LEN = 22;
 
 function esc(s) {
   return s
@@ -202,34 +198,25 @@ function fmt(s) {
   return s;
 }
 
-function makeMiddleTruncate(plainText, edgeChars = 5, dots = ".....") {
-  const clean = plainText.trim();
-  if (clean.length <= edgeChars * 2 + dots.length) return clean;
-  const start = clean.slice(0, edgeChars).trimEnd();
-  const end = clean.slice(-edgeChars).trimStart();
-  return `${start}${dots}${end}`;
+function formatListLabel(title, maxLen = MAX_LIST_TITLE_LEN) {
+  const clean = (title || "").trim();
+  if (clean.length <= maxLen) return clean;
+  const edge = 5;
+  const start = clean.slice(0, edge).trimEnd();
+  const end = clean.slice(-edge).trimStart();
+  return `${start}.....${end}`;
 }
 
-function syncLongTitles(root) {
-  const headings = root.querySelectorAll("h1");
-  headings.forEach(h1 => {
-    const raw = h1.dataset.rawTitle || "";
-    h1.classList.remove("is-long");
-    h1.removeAttribute("title");
-    h1.innerHTML = fmt(raw);
-
-    // Verificăm dacă titlul depășește o linie / lățimea disponibilă
-    const isOverflowing = h1.scrollWidth > h1.clientWidth + 1 || h1.getBoundingClientRect().height > parseFloat(getComputedStyle(h1).lineHeight) * 1.35;
-    if (isOverflowing) {
-      const plain = h1.textContent.trim();
-      const shortVis = makeMiddleTruncate(plain, 6, ".....");
-      h1.classList.add("is-long");
-      h1.setAttribute("title", plain);
-      h1.innerHTML =
-        `<span class="h1-visual" aria-hidden="true">${esc(shortVis)}</span>` +
-        `<span class="h1-select-text">${fmt(raw)}</span>`;
-    }
-  });
+function syncSelectedTitleBar(fullTitle) {
+  const bar = document.getElementById("selectedTitleBar");
+  const clean = (fullTitle || "").trim();
+  if (clean.length > MAX_LIST_TITLE_LEN) {
+    bar.textContent = clean;
+    bar.classList.add("show");
+  } else {
+    bar.textContent = "";
+    bar.classList.remove("show");
+  }
 }
 
 function render(raw, root) {
@@ -239,18 +226,13 @@ function render(raw, root) {
     if (!b) return "";
     if (b.startsWith("### ")) return `<h3>${fmt(b.slice(4))}</h3>`;
     if (b.startsWith("## ")) return `<h2>${fmt(b.slice(3))}</h2>`;
-    if (b.startsWith("# ")) {
-      const t = b.slice(2);
-      return `<h1 data-raw-title="${esc(t)}">${fmt(t)}</h1>`;
-    }
+    if (b.startsWith("# ")) return `<h1>${fmt(b.slice(2))}</h1>`;
     if (b.startsWith(">")) {
       const q = b.split("\n").map(l => l.replace(/^>\s?/, "")).join("<br>");
       return `<blockquote>${fmt(q)}</blockquote>`;
     }
     return `<p>${fmt(b.replace(/\n/g, " "))}</p>`;
   }).join("");
-
-  requestAnimationFrame(() => syncLongTitles(root));
 }
 
 function parseHeader(raw) {
@@ -300,14 +282,26 @@ function buildPicker(list, current, sp) {
   picker.innerHTML =
     '<label for="schitaPick">Schiță:</label>' +
     '<select id="schitaPick">' +
-    list.map((x, i) =>
-      `<option value="${esc(x.file)}"${x.file === current ? " selected" : ""}>` +
-      `${esc(x.title)}${i === 0 ? " (cea mai nouă)" : ""}</option>`
-    ).join("") +
-    (inList || !current ? "" : `<option value="${esc(current)}" selected>${esc(current)}</option>`) +
+    list.map((x, i) => {
+      const fullLabel = x.title + (i === 0 ? " (cea mai nouă)" : "");
+      const shortLabel = formatListLabel(fullLabel);
+      return `<option value="${esc(x.file)}" data-full="${esc(fullLabel)}" title="${esc(fullLabel)}"${x.file === current ? " selected" : ""}>${esc(shortLabel)}</option>`;
+    }).join("") +
+    (inList || !current
+      ? ""
+      : `<option value="${esc(current)}" data-full="${esc(current)}" title="${esc(current)}" selected>${esc(formatListLabel(current))}</option>`) +
     "</select>";
   topbar.prepend(picker);
-  picker.querySelector("select").onchange = e => {
+
+  const sel = picker.querySelector("select");
+  const currentOpt = sel.options[sel.selectedIndex];
+  if (currentOpt) {
+    syncSelectedTitleBar(currentOpt.dataset.full || currentOpt.textContent);
+  }
+
+  sel.onchange = e => {
+    const opt = e.target.options[e.target.selectedIndex];
+    syncSelectedTitleBar(opt ? (opt.dataset.full || opt.textContent) : "");
     const p = new URLSearchParams(sp);
     p.set("schita", e.target.value);
     location.search = "?" + p.toString();
@@ -372,12 +366,10 @@ start();
 // ================= AJUSTARE DIMENSIUNE TEXT =================
 let size = 19;
 const sizeVal = document.getElementById("sizeVal");
-const myTextEl = document.getElementById("myText");
 
 function applySize() {
   document.documentElement.style.setProperty("--fs", size + "px");
   sizeVal.textContent = size + "px";
-  syncLongTitles(myTextEl);
 }
 
 document.getElementById("btnMinus").onclick = () => {
@@ -389,7 +381,6 @@ document.getElementById("btnPlus").onclick = () => {
 sizeVal.onclick = () => {
   size = 19; applySize();
 };
-window.addEventListener("resize", () => syncLongTitles(myTextEl));
 </script>
 </body>
 </html>
