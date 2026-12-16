@@ -1,239 +1,281 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cititor de Text Formatat</title>
-    <!-- Încărcare Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Inter pentru claritate și lizibilitate modernă -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-                    },
-                }
-            }
-        }
-    </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text formatat</title>
+<style>
+  :root {
+    --fs: 19px;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #ffffff;
+    color: #111827;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 16px 22px 64px;
+    line-height: 1.65;
+  }
+  /* Bara de sus cu butoanele mari în dreapta */
+  .controls {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .controls button {
+    width: 52px;
+    height: 52px;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    background: #f8fafc;
+    color: #1e293b;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .controls button:active {
+    background: #e2e8f0;
+    transform: scale(0.97);
+  }
+  .controls .size-badge {
+    min-width: 54px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    user-select: none;
+  }
+  /* Stilurile pentru textul formatat */
+  #myText {
+    font-size: var(--fs);
+  }
+  #myText h1 {
+    color: #3b6e9c;
+    font-size: 1.65em;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.3;
+    margin: 0 0 1.2em 0;
+  }
+  #myText h2 {
+    color: #2b547e;
+    font-size: 1.32em;
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 1.4em 0 0.5em 0;
+  }
+  #myText h3 {
+    color: #1e293b;
+    font-size: 1.12em;
+    font-weight: 700;
+    line-height: 1.4;
+    margin: 1.2em 0 0.4em 0;
+  }
+  #myText p {
+    margin: 0 0 1em 0;
+    text-indent: 1.5em;
+    text-align: left;
+  }
+  #myText blockquote {
+    margin: 1em 0;
+    padding: 10px 16px;
+    background: #fdf8f0;
+    border-left: 4px solid #b45309;
+    border-radius: 6px;
+    color: #1e293b;
+    font-style: italic;
+  }
+  #myText .red {
+    color: #dc2626;
+    font-weight: 600;
+  }
+</style>
 </head>
-<body class="bg-[#FFFFFF] text-[#111827] font-sans min-h-screen antialiased selection:bg-[#3B6E9C]/15 selection:text-[#23486A]">
+<body>
 
-    <!-- Zona principală de lectură, curată, pe fundal alb pur, fără chenare inutile -->
-    <main class="w-full max-w-[680px] mx-auto px-6 sm:px-8 pt-10 pb-28 sm:pt-14 sm:pb-32">
-        <article id="reader-content" style="font-size: 19px;" class="break-words transition-[font-size] duration-150 ease-out">
-            <!-- Conținutul formatat va fi randat aici din constanta TEXT_SURSA -->
-        </article>
-    </main>
+<div class="controls">
+  <button id="btnMinus" title="Micșorează textul">−</button>
+  <span id="sizeVal" class="size-badge" title="Apasă pentru resetare">19px</span>
+  <button id="btnPlus" title="Mărește textul">+</button>
+</div>
 
-    <!-- Pastilă flotantă discretă și semitransparentă pentru ajustarea dimensiunii textului (- și +) -->
-    <div class="fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-30">
-        <div class="flex items-center gap-0.5 p-1 rounded-full bg-white/85 backdrop-blur-md border border-slate-200/90 shadow-[0_4px_20px_rgba(0,0,0,0.06)]" role="group" aria-label="Ajustare dimensiune text">
-            <button id="btn-decrease-font" type="button" title="Micșorează textul (-)"
-                class="w-9 h-9 flex items-center justify-center rounded-full text-slate-600 hover:text-[#3B6E9C] hover:bg-slate-100/90 font-semibold text-lg transition active:scale-90 select-none">
-                &minus;
-            </button>
+<div id="myText"></div>
 
-            <button id="btn-reset-font" type="button" title="Resetează dimensiunea textului (19px)"
-                class="px-2.5 h-9 flex items-center justify-center rounded-full text-xs font-medium text-slate-500 hover:text-[#3B6E9C] hover:bg-slate-100/70 tabular-nums transition select-none">
-                <span id="font-size-display">19px</span>
-            </button>
+<script>
+// ================= TEXTUL TĂU AICI =================
+// Formate suportate:
+//   # Titlu principal
+//   ## Subtitlu
+//   ### Titlu mic
+//   *text îngroșat (bold)*
+//   _text înclinat (italic)_
+//   !text roșu!
+//   > citat
+// Secțiunile și paragrafele se separă simplu prin Enter (rând gol).
 
-            <button id="btn-increase-font" type="button" title="Mărește textul (+)"
-                class="w-9 h-9 flex items-center justify-center rounded-full text-slate-600 hover:text-[#3B6E9C] hover:bg-slate-100/90 font-semibold text-lg transition active:scale-90 select-none">
-                +
-            </button>
-        </div>
-    </div>
+const text = `
+# VRAJA DIGITALULUI ASUPRA SUFLETULUI MEU
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            /**
-             * ========================================================================
-             * TEXT_SURSA — Modifică acest text pentru a afișa orice conținut formatat:
-             *   # Titlu principal (centrat, albastru)
-             *   ## Subtitlu
-             *   ### Titlu mic
-             *   *cuvânt*  -> bold
-             *   _cuvânt_  -> italic
-             *   > text    -> citat
-             * ========================================================================
-             */
-            const TEXT_SURSA = `# Particularitățile unui text poetic aparținând lui Tudor Arghezi
+# Promisiunile mincinoase ale digitalului
 
-*Modernismul* interbelic este o perioadă prolifică a literaturii române. Teoreticianul modernismului a fost criticul și omul de cultură Eugen Lovinescu, prin intermediul cenaclului și al revistei _„Sburătorul”_.
+## 1. Îți promite că nu te vei plictisi:
 
-*Tudor Arghezi* este un inovator al limbajului poetic. Este întemeietorul poeziei moderne, încât poezia sa fiind comparabilă doar cu cea a lui Mihai Eminescu prin forța de a reinventa expresivitatea cuvântului românesc.
+*Plictiseala este pentru mine o șansă de dezvoltare sau ceva incomod?*
 
-## Estetica urâtului și noutatea limbajului
+Nu apela la digital pentru a scăpa de plictiseală, căci timpul și tinerețea sunt valoroase, este o investiție imensă pentru viitor, dezvoltând abilități, hobby-uri și alte lucruri pe care le putem face pentru a rezolva problema plictiselii.
 
-Prin volumul de debut *„Cuvinte potrivite”* (1927), poetul introduce în literatura română conceptul de _estetică a urâtului_, valorificând cuvinte considerate anterior nepoetice și transformându-le în veritabile bijuterii artistice.
+Ritmul vieții nu se potrivește cu ritmul digitalului, nu este bine să fim așa de scurți la rugăciune, așa de nepăsători și neinteresați la predici, căci aceasta este roada apelării la digital atunci când nu vedem nicio ocupație, obișnuindu-ne cu distrări ieftine, fără să existe nevoia de gândire și cugetare.
 
-> „Din bube, mucegaiuri și noroi / Iscat-am frumuseți și prețuri noi.”
+*Hotărâre dacă vrei să fii puternic în viitor:*
 
-### Semnificația titlului și viziunea despre lume
+> „Nu voi deschide telefonul niciodată când sunt plictisit! Fac ceva folositor.”
 
-Titlul artelor sale poetice exprimă efortul creatorului de a șlefui cuvântul cu migala unui bijutier, îmbinând registre stilistice variate, de la limbajul arhaic și religios până la cel familiar sau argotic.`;
+Sunt plictisit? *Fac temele.* Sunt plictisit? *Vorbesc cu cineva.* Sunt plictisit? *Fac sport.* Sunt plictisit? *Citesc Biblia.* Sunt plictisit? *Mă rog.* etc.
 
-            // Referințe elemente DOM
-            const readerContent = document.getElementById('reader-content');
-            const btnDecreaseFont = document.getElementById('btn-decrease-font');
-            const btnIncreaseFont = document.getElementById('btn-increase-font');
-            const btnResetFont = document.getElementById('btn-reset-font');
-            const fontSizeDisplay = document.getElementById('font-size-display');
+Băieții și fetele de calitate în viitor sunt cei care astăzi nu își ucid mintea apelând la digital pentru a scăpa de plictiseală, ci cei care apreciază și folosesc timpul pe care Domnul li l-a dat să se pregătească să fie un pământ bun în care Dumnezeu să pună sămânța Cuvântului Său pentru a da roadă la vremea potrivită.
 
-            // Configurare dimensiune text (scalează proporțional toate elementele em)
-            const DEFAULT_FONT_SIZE = 19;
-            const MIN_FONT_SIZE = 14;
-            const MAX_FONT_SIZE = 32;
-            const FONT_STEP = 2;
-            let currentFontSize = DEFAULT_FONT_SIZE;
+> *Marcu 4:20* !„Alții, apoi, sunt înfățișați prin sămânța căzută în pământ bun. Aceștia sunt cei ce aud Cuvântul, îl primesc și fac rod: unul treizeci, altul șaizeci și altul o sută.”!
 
-            /**
-             * Escapează caracterele HTML speciale pentru siguranță
-             */
-            function escapeHTML(str) {
-                return str
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#039;');
-            }
+## 2. Îți promite că va face tot în locul tău (AI):
 
-            /**
-             * Transformă marcajele inline (*bold* și _italic_) în tag-uri HTML
-             */
-            function parseInline(text) {
-                // *bold* -> font-weight: 700
-                let result = text.replace(/\*([^\*\n]+?)\*/g, '<strong class="font-bold text-[#111827]">$1</strong>');
-                // _italic_ -> font-style: italic
-                result = result.replace(/_([^_\n]+?)_/g, '<em class="italic">$1</em>');
-                return result;
-            }
+Nu lăsa ca AI-ul să gândească în locul tău. Procesul de a învăța trebuie păstrat, căci toată viața va trebui să vorbești, toată viața va trebui să gândești și toată viața va trebui să rezolvi probleme, fără ajutorul continuu al unei minți virtuale *(Inteligența artificială)*.
 
-            /**
-             * Parsează textul sursă și generează structura HTML curată, fidelă stilului din imagine
-             */
-            function renderFormattedText(source) {
-                const lines = source.split('\n');
-                const htmlBlocks = [];
+## 3. Îți promite că nu îți face nimic:
 
-                for (let i = 0; i < lines.length; i++) {
-                    const trimmed = lines[i].trim();
+> *Eclesiastul 1:8:* „Ochiul nu se mai satură privind şi urechea nu obosește auzind”.
 
-                    if (trimmed === '') {
-                        continue;
-                    }
+*Ispita pe telefon:* canale nepotrivite, interacționarea cu oameni stricați, imagini stricate, muzică necreștină, etc.
 
-                    // ### Titlu mic
-                    if (trimmed.startsWith('### ')) {
-                        const content = parseInline(escapeHTML(trimmed.substring(4)));
-                        htmlBlocks.push(`
-                            <h3 class="text-[1.12em] font-semibold text-[#2E5984] mt-[1.4em] mb-[0.55em] leading-[1.35]">
-                                ${content}
-                            </h3>
-                        `);
-                    }
-                    // ## Subtitlu
-                    else if (trimmed.startsWith('## ')) {
-                        const content = parseInline(escapeHTML(trimmed.substring(3)));
-                        htmlBlocks.push(`
-                            <h2 class="text-[1.32em] font-bold text-[#356899] mt-[1.65em] mb-[0.65em] leading-[1.3]">
-                                ${content}
-                            </h2>
-                        `);
-                    }
-                    // # Titlu principal (centrat, albastru steel, bold, spațiat generos)
-                    else if (trimmed.startsWith('# ')) {
-                        const content = parseInline(escapeHTML(trimmed.substring(2)));
-                        htmlBlocks.push(`
-                            <h1 class="text-[1.42em] font-bold text-[#3B6E9C] text-center mb-[1.75em] leading-[1.35] tracking-[-0.01em]">
-                                ${content}
-                            </h1>
-                        `);
-                    }
-                    // > Citat (linie verticală albastră în stânga și fundal subtil)
-                    else if (trimmed.startsWith('> ')) {
-                        const content = parseInline(escapeHTML(trimmed.substring(2)));
-                        htmlBlocks.push(`
-                            <blockquote class="my-[1.3em] pl-[1em] pr-[0.9em] py-[0.65em] border-l-[3px] border-[#3B6E9C] bg-[#F4F8FB] rounded-r-xl italic text-[#1F2937] leading-[1.65]">
-                                ${content}
-                            </blockquote>
-                        `);
-                    }
-                    // Paragraf standard (prima linie indentată, aliniat la stânga, aerisit)
-                    else {
-                        const content = parseInline(escapeHTML(trimmed));
-                        htmlBlocks.push(`
-                            <p class="indent-[1.5em] text-left text-[#111827] leading-[1.65] mb-[1.1em]">
-                                ${content}
-                            </p>
-                        `);
-                    }
-                }
+> » De ce umbli cu ispita în buzunar (în telefon)? Pentru că crezi că nu îți face nimic. «
 
-                readerContent.innerHTML = htmlBlocks.join('');
-            }
+*„Creștinii adevărați nu umblă cu ispita în telefon, ci o alungă îndată.”*
 
-            /**
-             * Actualizează dimensiunea de bază a fontului și starea butoanelor
-             */
-            function updateFontSize(newSize) {
-                currentFontSize = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, newSize));
-                readerContent.style.fontSize = `${currentFontSize}px`;
-                fontSizeDisplay.textContent = `${currentFontSize}px`;
+Domnul cere să fim radicali cu ispita, cum zice Isus Hristos în *Matei 5:29,30*:
 
-                const isMin = currentFontSize <= MIN_FONT_SIZE;
-                const isMax = currentFontSize >= MAX_FONT_SIZE;
+> 29. !„...scoate-l și leapădă-l de la tine...”! 30. !„...taie-o și leapăd-o; căci este spre folosul tău să piară unul din mădularele tale şi să nu-ţi fie aruncat tot trupul în gheenă.”!
 
-                btnDecreaseFont.disabled = isMin;
-                btnIncreaseFont.disabled = isMax;
-                btnDecreaseFont.classList.toggle('opacity-35', isMin);
-                btnDecreaseFont.classList.toggle('cursor-not-allowed', isMin);
-                btnIncreaseFont.classList.toggle('opacity-35', isMax);
-                btnIncreaseFont.classList.toggle('cursor-not-allowed', isMax);
-            }
+*Leapădă, scoate, taie* din telefon tot ce îți afectează sufletul. „Feriţi-vă de orice se pare rău.” cum spune Pavel în *1 Tesaloniceni 5:22*.
 
-            // Evenimente click pe butoanele pastilei flotante
-            btnDecreaseFont.addEventListener('click', () => {
-                updateFontSize(currentFontSize - FONT_STEP);
-            });
+A auzi și a vedea ceva nepotrivit pe telefon îmi face rău? *DA!*
 
-            btnIncreaseFont.addEventListener('click', () => {
-                updateFontSize(currentFontSize + FONT_STEP);
-            });
+> *Matei 6:22,23* !„22. Ochiul este lumina trupului. Dacă ochiul tău este sănătos, tot trupul tău va fi plin de lumină; 23. dar, dacă ochiul tău este rău, tot trupul tău va fi plin de întuneric. Aşa că, dacă lumina care este în tine este întuneric, cât de mare trebuie să fie întunericul acesta!”!
 
-            btnResetFont.addEventListener('click', () => {
-                updateFontSize(DEFAULT_FONT_SIZE);
-            });
+Ochiul poate deveni rău prin ce punem în fața ochilor. Haidem să luăm aceeași hotărâre ca David în *Psalmul 101:3*: „Nu voi pune nimic rău înaintea ochilor mei; urăsc purtarea păcătoșilor, ea nu se va lipi de mine.” Și rugăciunea lui în *Psalmul 119:37*: „Abate-mi ochii de la vederea lucrurilor deșarte, înviorează-mă în calea Ta!”
 
-            // Scurtături de tastatură (+ / = pentru mărire, - pentru micșorare, 0 pentru resetare)
-            document.addEventListener('keydown', (e) => {
-                if (e.ctrlKey || e.metaKey || e.altKey) return;
+Cum să râdem de cei ce vor să vegheze? De cei care vor să fie curați la porțile digitalului? Acești tineri de obicei pun soluții care pentru unii sunt „umilitoare”, dar de fapt asta îi păstrează departe de ispită, păzindu-și inima. Telefon cu butoane, aplicații dezinstalate, reguli asupra timpului de folosință și probabil alte metode.
 
-                if (e.key === '+' || e.key === '=') {
-                    e.preventDefault();
-                    updateFontSize(currentFontSize + FONT_STEP);
-                } else if (e.key === '-' || e.key === '_') {
-                    e.preventDefault();
-                    updateFontSize(currentFontSize - FONT_STEP);
-                } else if (e.key === '0') {
-                    e.preventDefault();
-                    updateFontSize(DEFAULT_FONT_SIZE);
-                }
-            });
+> *Proverbe 4:23* „Păzește-ți inima mai mult decât orice, căci din ea ies izvoarele vieții!”
 
-            // Randare inițială
-            renderFormattedText(TEXT_SURSA);
-            updateFontSize(DEFAULT_FONT_SIZE);
-        });
-    </script>
+*„Deciziile vieții se iau cu Dumnezeu, nu pentru ca lumea să te aplaude.”*
+
+## 4. Îți promite că ești bine:
+
+Te convinge că ești bine pentru că și alții fac la fel.
+
+> *2 Petru 2:2* „Mulți îi vor urma în destrăbălările lor. Și, din pricina lor, calea adevărului va fi vorbită de rău.”
+
+În digital sunt grupuri de oameni pentru orice. Văzând că alții sunt ca tine, vei crede că nu ai nicio problemă.
+
+Te convinge că ești bine pentru că nu ești conștient de acest pericol.
+
+Un exemplu: ce simte un copil când se urcă pe fereastră? *Nimic!* Asta nu înseamnă că este în siguranță.
+
+Alt exemplu: ce simte un doctor ortoped *(medicul specialist care diagnostichează, previne și tratează afecțiunile aparatului locomotor — oase, articulații, mușchi, ligamente și tendoane)* când vede un băiat cu trotineta mergând cu +50 km/h...? Este îngrijorat, iar tânărul nu vede nimic rău în asta.
+
+La fel ca în digital, părinții, slujitorii de la biserică văd interacțiunea cu digitalul la fel de periculoasă ca acel băiat cu trotineta în ochii doctorului. Nu-i de mirare că sunt îngrijorați; în trecut nu era digital, dar existau ziare, reviste, televiziuni și prietenii rele, iar ei au văzut cum au ajuns oamenii aceștia care credeau că sunt bine, că merg bine, dar de fapt adevărul era opus perspectivei lor *(ca fiul risipitor din Luca 15:11-32)*. Nu suntem chemați la această soartă, deci liniștea noastră asupra digitalului nu este ceva bun, ci un semnal de alarmă. Copilul nu vede nicio problemă în a fi urcat pe fereastră, dar acesta este un mare pericol pe care nu-l înțelege. Așa putem fi înșelați noi, în privința digitalului, crezând că totul este bine deși suntem într-un pericol continuu.
+
+> *„Liniștea ta nu este dovada că ești bine, ci un semnal de ALARMĂ!”*
+
+> *Proverbe 28:14* „Ferice de omul care se teme necontenit, dar cel ce-şi împietrește inima cade în nenorocire.”
+
+## Care este soluția?
+
+*1. Cere părerea celor maturi:* Dacă nu vezi clar efectul digitalului în tine, stai de vorbă cu părinții sau o altă persoană matură care te cunoaște și întreabă despre tine: _„Crezi că am fost uneori prins de vraja digitalului...? Ce părere ai?”_.
+
+*2. Întreabă pe Dumnezeu* ce trebuie să schimbi ca să poți birui.
+
+*3. Intră în starea de veghere:*
+
+> *Psalmul 50:23* „Cine aduce mulțumiri ca jertfă, acela Mă proslăvește, și celui ce veghează asupra căii lui, aceluia îi voi arăta mântuirea lui Dumnezeu.”
+
+*4. Studiază Scriptura* și află ce este înțelept:
+
+> *Psalmul 119:105* „Cuvântul Tău este o candelă pentru picioarele mele şi o lumină pe cărarea mea.”
+> *Psalmul 119:9* „Cum își va ține tânărul curată cărarea? Îndreptându-se după Cuvântul Tău.”
+
+*5. Nu lupta singur/ă!*
+
+> *Eclesiastul 4:9,10* „Mai bine doi decât unul, căci iau o plată cu atât mai bună pentru munca lor. Căci, dacă se întâmplă să cadă, se ridică unul pe altul. Dar vai de cine este singur și cade fără să aibă pe altul care să-l ridice!”
+
+Caută pe cineva cu care să discuți lucrurile acestea, vorbind dacă în săptămâna aceea ai căzut în vraja digitalului și să vă rugați unul pentru altul *(săptămânal)* timp de 3 luni *(noiembrie, decembrie și ianuarie)*.
+
+### Rugăciune
+
+> « Doamne, m-ai învățat astăzi să nu cred promisiunile digitalului care zice că „îmi dă totul, nu îmi face rău, îmi rezolvă problemele și va face să nu mă plictisesc”, dar toate acestea sunt promisiuni mincinoase ale diavolului, și Tu ceri, Doamne, ca adevărul să fie în adâncul inimii, fă dar să pătrundă înțelepciunea înăuntrul meu! *(Ps. 51:5,6)*. Ajută-mă să nu mai fiu înșelat de aceste minciuni, ci să adâncesc Cuvântul Tău ca să cunosc ce e bine și să știu să mă feresc de ce este rău! Să primesc înțelepciune și să mă port așa cum vrei Tu la porțile digitalului. Amin! »`;
+
+// ================= MOTORUL DE AFIȘARE =================
+function esc(s) {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function fmt(s) {
+  s = esc(s);
+  s = s
+    .replace(/!([^!\n]+?)!/g, '<span class="red">$1</span>')
+    .replace(/(?<![*\w])\*([^*\n]+?)\*(?![*\w])/g, "<b>$1</b>")
+    .replace(/(?<![_\w])_([^_\n]+?)_(?![_\w])/g, "<i>$1</i>");
+  return s;
+}
+
+function render(raw, root) {
+  const blocks = raw.trim().split(/\n\s*\n/);
+  root.innerHTML = blocks.map(block => {
+    const b = block.trim();
+    if (!b) return "";
+    if (b.startsWith("### ")) return `<h3>${fmt(b.slice(4))}</h3>`;
+    if (b.startsWith("## ")) return `<h2>${fmt(b.slice(3))}</h2>`;
+    if (b.startsWith("# ")) return `<h1>${fmt(b.slice(2))}</h1>`;
+    if (b.startsWith(">")) {
+      const q = b.split("\n").map(l => l.replace(/^>\s?/, "")).join("<br>");
+      return `<blockquote>${fmt(q)}</blockquote>`;
+    }
+    return `<p>${fmt(b.replace(/\n/g, " "))}</p>`;
+  }).join("");
+}
+
+render(text, document.getElementById("myText"));
+
+// ================= AJUSTARE DIMENSIUNE TEXT =================
+let size = 19;
+const sizeVal = document.getElementById("sizeVal");
+
+function applySize() {
+  document.documentElement.style.setProperty("--fs", size + "px");
+  sizeVal.textContent = size + "px";
+}
+
+document.getElementById("btnMinus").onclick = () => {
+  if (size > 14) { size -= 2; applySize(); }
+};
+document.getElementById("btnPlus").onclick = () => {
+  if (size < 34) { size += 2; applySize(); }
+};
+sizeVal.onclick = () => {
+  size = 19; applySize();
+};
+</script>
 </body>
 </html>
