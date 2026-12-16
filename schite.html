@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schițe</title>
+<style>
+  :root {
+    --fs: 19px;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #ffffff;
+    color: #111827;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 16px 22px 64px;
+    line-height: 1.65;
+  }
+  /* Bara de sus: selector schiță (dacă există lista.txt) + butoanele mari - / + în dreapta */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 240px;
+  }
+  .picker label {
+    font-weight: 600;
+    color: #334155;
+  }
+  .picker select {
+    flex: 1;
+    font-size: 16px;
+    padding: 10px 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+  .controls {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .controls button {
+    width: 52px;
+    height: 52px;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    background: #f8fafc;
+    color: #1e293b;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .controls button:active {
+    background: #e2e8f0;
+    transform: scale(0.97);
+  }
+  .controls .size-badge {
+    min-width: 54px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    user-select: none;
+  }
+  /* Stilurile pentru textul formatat */
+  #myText {
+    font-size: var(--fs);
+  }
+  #myText h1 {
+    color: #3b6e9c;
+    font-size: 1.65em;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.3;
+    margin: 0 0 1.2em 0;
+  }
+  #myText h2 {
+    color: #2b547e;
+    font-size: 1.32em;
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 1.4em 0 0.5em 0;
+  }
+  #myText h3 {
+    color: #1e293b;
+    font-size: 1.12em;
+    font-weight: 700;
+    line-height: 1.4;
+    margin: 1.2em 0 0.4em 0;
+  }
+  #myText p {
+    margin: 0 0 1em 0;
+    text-indent: 1.5em;
+    text-align: left;
+  }
+  #myText blockquote {
+    margin: 1em 0;
+    padding: 10px 16px;
+    background: #fdf8f0;
+    border-left: 4px solid #b45309;
+    border-radius: 6px;
+    color: #1e293b;
+    font-style: italic;
+  }
+  #myText .red {
+    color: #dc2626;
+    font-weight: 600;
+  }
+  .notice {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 16px;
+    color: #1e293b;
+  }
+  .notice code {
+    background: #e2e8f0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar" id="topbar">
+  <div class="controls">
+    <button id="btnMinus" title="Micșorează textul">−</button>
+    <span id="sizeVal" class="size-badge" title="Apasă pentru resetare">19px</span>
+    <button id="btnPlus" title="Mărește textul">+</button>
+  </div>
+</div>
+
+<div id="myText"></div>
+
+<script>
+// ================= ÎNCĂRCARE SCHIȚE DIN GITHUB =================
+// Folderul cu fișiere .txt lângă această pagină: schite/<nume>.txt
+// Linkul poate fi: pagina.html?schita=digitalul  (sau ?schita=digitalul.txt)
+// Opțional: schite/lista.txt cu linii de forma:  nume-fisier | Titlu schiță
+// Opțional la începutul fișierului .txt:  @titlu: Titlul schiței
+
+const SCHITE_DIR = "schite/";
+
+function esc(s) {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function fmt(s) {
+  s = esc(s);
+  s = s
+    .replace(/\^([^\^\n]+?)\^/g, '<span class="red">$1</span>')
+    .replace(/(?<![*\w])\*([^*\n]+?)\*(?![*\w])/g, "<b>$1</b>")
+    .replace(/(?<![_\w])_([^_\n]+?)_(?![_\w])/g, "<i>$1</i>");
+  return s;
+}
+
+function render(raw, root) {
+  const blocks = raw.trim().split(/\n\s*\n/);
+  root.innerHTML = blocks.map(block => {
+    const b = block.trim();
+    if (!b) return "";
+    if (b.startsWith("### ")) return `<h3>${fmt(b.slice(4))}</h3>`;
+    if (b.startsWith("## ")) return `<h2>${fmt(b.slice(3))}</h2>`;
+    if (b.startsWith("# ")) return `<h1>${fmt(b.slice(2))}</h1>`;
+    if (b.startsWith(">")) {
+      const q = b.split("\n").map(l => l.replace(/^>\s?/, "")).join("<br>");
+      return `<blockquote>${fmt(q)}</blockquote>`;
+    }
+    return `<p>${fmt(b.replace(/\n/g, " "))}</p>`;
+  }).join("");
+}
+
+function parseHeader(raw) {
+  const o = {};
+  raw.replace(/^@(\w+)\s*:\s*(.*)$/gm, (m, k, v) => {
+    o[k.toLowerCase()] = v.trim();
+    return m;
+  });
+  return o;
+}
+
+function normalizeName(rawName) {
+  if (!rawName) return "";
+  return rawName.trim().replace(/\.txt$/i, "");
+}
+
+function showNotice(html) {
+  document.getElementById("myText").innerHTML = `<div class="notice">${html}</div>`;
+}
+
+async function loadList(v) {
+  const q = v ? "?v=" + encodeURIComponent(v) : "";
+  try {
+    let r = await fetch(SCHITE_DIR + "lista.txt" + q, { cache: "no-store" });
+    if (r.status === 404) r = await fetch(SCHITE_DIR + "lista" + q, { cache: "no-store" });
+    if (!r.ok) return [];
+    return (await r.text())
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(l => l && !l.startsWith("#"))
+      .map(l => {
+        const [file, title] = l.split("|").map(s => s.trim());
+        const cleanFile = normalizeName(file);
+        return { file: cleanFile, title: title || cleanFile };
+      })
+      .filter(x => /^[\w.-]+$/.test(x.file));
+  } catch (e) {
+    return [];
+  }
+}
+
+function buildPicker(list, current, sp) {
+  const topbar = document.getElementById("topbar");
+  const picker = document.createElement("div");
+  picker.className = "picker";
+  const inList = list.some(x => x.file === current);
+  picker.innerHTML =
+    '<label for="schitaPick">Schiță:</label>' +
+    '<select id="schitaPick">' +
+    list.map((x, i) =>
+      `<option value="${esc(x.file)}"${x.file === current ? " selected" : ""}>` +
+      `${esc(x.title)}${i === 0 ? " (cea mai nouă)" : ""}</option>`
+    ).join("") +
+    (inList || !current ? "" : `<option value="${esc(current)}" selected>${esc(current)}</option>`) +
+    "</select>";
+  topbar.prepend(picker);
+  picker.querySelector("select").onchange = e => {
+    const p = new URLSearchParams(sp);
+    p.set("schita", e.target.value);
+    location.search = "?" + p.toString();
+  };
+}
+
+async function start() {
+  const sp = new URLSearchParams(location.search);
+  const v = sp.get("v");
+  const list = await loadList(v);
+  let name = normalizeName(sp.get("schita"));
+  if (!name && list.length) name = list[0].file;
+  if (list.length) buildPicker(list, name, sp);
+
+  if (!name) {
+    showNotice(
+      "Deschide linkul cu parametrul <code>?schita=nume-fisier</code> (ex. <code>?schita=digitalul</code>) " +
+      "sau adaugă fișierul <code>schite/lista.txt</code>."
+    );
+    return;
+  }
+  if (!/^[\w.-]+$/.test(name)) {
+    showNotice("Numele schiței din link nu este valid.");
+    return;
+  }
+
+  showNotice("Se încarcă schița…");
+  let tried = "";
+  try {
+    tried = new URL(SCHITE_DIR + name + ".txt", location.href).href;
+    const q = v ? "?v=" + encodeURIComponent(v) : "";
+    let r = await fetch(tried + q, { cache: "no-store" });
+    if (r.status === 404) {
+      const alt = new URL(SCHITE_DIR + name, location.href).href;
+      const r2 = await fetch(alt + q, { cache: "no-store" });
+      if (r2.ok) r = r2;
+    }
+    if (!r.ok) {
+      throw new Error("eroare " + r.status + (r.status === 404 ? " (fișierul nu există la această adresă)" : ""));
+    }
+    const raw = await r.text();
+    const head = parseHeader(raw);
+    const body = raw.replace(/^@.*$/gm, "");
+    const title = head.titlu || name;
+    document.title = title;
+    render(body, document.getElementById("myText"));
+    if (!body.trim()) {
+      showNotice("Fișierul schiței este gol.");
+    }
+  } catch (e) {
+    showNotice(
+      `<b>Nu am putut încărca schița „${esc(name)}”.</b><br><br>` +
+      `Caut fișierul: <code>${esc(tried || "?")}</code><br>` +
+      `Motiv: ${esc(e && e.message ? e.message : String(e))}<br><br>` +
+      `Verifică: numele fișierului este identic (literele mari/mici contează pe GitHub), are extensia <code>.txt</code> o singură dată și se află în folderul <code>schite</code>, lângă această pagină HTML.`
+    );
+  }
+}
+
+start();
+
+// ================= AJUSTARE DIMENSIUNE TEXT =================
+let size = 19;
+const sizeVal = document.getElementById("sizeVal");
+
+function applySize() {
+  document.documentElement.style.setProperty("--fs", size + "px");
+  sizeVal.textContent = size + "px";
+}
+
+document.getElementById("btnMinus").onclick = () => {
+  if (size > 14) { size -= 2; applySize(); }
+};
+document.getElementById("btnPlus").onclick = () => {
+  if (size < 34) { size += 2; applySize(); }
+};
+sizeVal.onclick = () => {
+  size = 19; applySize();
+};
+</script>
+</body>
+</html>
