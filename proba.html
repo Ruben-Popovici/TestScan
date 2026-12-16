@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cititor de Text Formatat</title>
+    <!-- Încărcare Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter pentru claritate și lizibilitate modernă -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#FFFFFF] text-[#111827] font-sans min-h-screen antialiased selection:bg-[#3B6E9C]/15 selection:text-[#23486A]">
+
+    <!-- Zona principală de lectură, curată, pe fundal alb pur, fără chenare inutile -->
+    <main class="w-full max-w-[680px] mx-auto px-6 sm:px-8 pt-10 pb-28 sm:pt-14 sm:pb-32">
+        <article id="reader-content" style="font-size: 19px;" class="break-words transition-[font-size] duration-150 ease-out">
+            <!-- Conținutul formatat va fi randat aici din constanta TEXT_SURSA -->
+        </article>
+    </main>
+
+    <!-- Pastilă flotantă discretă și semitransparentă pentru ajustarea dimensiunii textului (- și +) -->
+    <div class="fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-30">
+        <div class="flex items-center gap-0.5 p-1 rounded-full bg-white/85 backdrop-blur-md border border-slate-200/90 shadow-[0_4px_20px_rgba(0,0,0,0.06)]" role="group" aria-label="Ajustare dimensiune text">
+            <button id="btn-decrease-font" type="button" title="Micșorează textul (-)"
+                class="w-9 h-9 flex items-center justify-center rounded-full text-slate-600 hover:text-[#3B6E9C] hover:bg-slate-100/90 font-semibold text-lg transition active:scale-90 select-none">
+                &minus;
+            </button>
+
+            <button id="btn-reset-font" type="button" title="Resetează dimensiunea textului (19px)"
+                class="px-2.5 h-9 flex items-center justify-center rounded-full text-xs font-medium text-slate-500 hover:text-[#3B6E9C] hover:bg-slate-100/70 tabular-nums transition select-none">
+                <span id="font-size-display">19px</span>
+            </button>
+
+            <button id="btn-increase-font" type="button" title="Mărește textul (+)"
+                class="w-9 h-9 flex items-center justify-center rounded-full text-slate-600 hover:text-[#3B6E9C] hover:bg-slate-100/90 font-semibold text-lg transition active:scale-90 select-none">
+                +
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            /**
+             * ========================================================================
+             * TEXT_SURSA — Modifică acest text pentru a afișa orice conținut formatat:
+             *   # Titlu principal (centrat, albastru)
+             *   ## Subtitlu
+             *   ### Titlu mic
+             *   *cuvânt*  -> bold
+             *   _cuvânt_  -> italic
+             *   > text    -> citat
+             * ========================================================================
+             */
+            const TEXT_SURSA = `# Particularitățile unui text poetic aparținând lui Tudor Arghezi
+
+*Modernismul* interbelic este o perioadă prolifică a literaturii române. Teoreticianul modernismului a fost criticul și omul de cultură Eugen Lovinescu, prin intermediul cenaclului și al revistei _„Sburătorul”_.
+
+*Tudor Arghezi* este un inovator al limbajului poetic. Este întemeietorul poeziei moderne, încât poezia sa fiind comparabilă doar cu cea a lui Mihai Eminescu prin forța de a reinventa expresivitatea cuvântului românesc.
+
+## Estetica urâtului și noutatea limbajului
+
+Prin volumul de debut *„Cuvinte potrivite”* (1927), poetul introduce în literatura română conceptul de _estetică a urâtului_, valorificând cuvinte considerate anterior nepoetice și transformându-le în veritabile bijuterii artistice.
+
+> „Din bube, mucegaiuri și noroi / Iscat-am frumuseți și prețuri noi.”
+
+### Semnificația titlului și viziunea despre lume
+
+Titlul artelor sale poetice exprimă efortul creatorului de a șlefui cuvântul cu migala unui bijutier, îmbinând registre stilistice variate, de la limbajul arhaic și religios până la cel familiar sau argotic.`;
+
+            // Referințe elemente DOM
+            const readerContent = document.getElementById('reader-content');
+            const btnDecreaseFont = document.getElementById('btn-decrease-font');
+            const btnIncreaseFont = document.getElementById('btn-increase-font');
+            const btnResetFont = document.getElementById('btn-reset-font');
+            const fontSizeDisplay = document.getElementById('font-size-display');
+
+            // Configurare dimensiune text (scalează proporțional toate elementele em)
+            const DEFAULT_FONT_SIZE = 19;
+            const MIN_FONT_SIZE = 14;
+            const MAX_FONT_SIZE = 32;
+            const FONT_STEP = 2;
+            let currentFontSize = DEFAULT_FONT_SIZE;
+
+            /**
+             * Escapează caracterele HTML speciale pentru siguranță
+             */
+            function escapeHTML(str) {
+                return str
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            /**
+             * Transformă marcajele inline (*bold* și _italic_) în tag-uri HTML
+             */
+            function parseInline(text) {
+                // *bold* -> font-weight: 700
+                let result = text.replace(/\*([^\*\n]+?)\*/g, '<strong class="font-bold text-[#111827]">$1</strong>');
+                // _italic_ -> font-style: italic
+                result = result.replace(/_([^_\n]+?)_/g, '<em class="italic">$1</em>');
+                return result;
+            }
+
+            /**
+             * Parsează textul sursă și generează structura HTML curată, fidelă stilului din imagine
+             */
+            function renderFormattedText(source) {
+                const lines = source.split('\n');
+                const htmlBlocks = [];
+
+                for (let i = 0; i < lines.length; i++) {
+                    const trimmed = lines[i].trim();
+
+                    if (trimmed === '') {
+                        continue;
+                    }
+
+                    // ### Titlu mic
+                    if (trimmed.startsWith('### ')) {
+                        const content = parseInline(escapeHTML(trimmed.substring(4)));
+                        htmlBlocks.push(`
+                            <h3 class="text-[1.12em] font-semibold text-[#2E5984] mt-[1.4em] mb-[0.55em] leading-[1.35]">
+                                ${content}
+                            </h3>
+                        `);
+                    }
+                    // ## Subtitlu
+                    else if (trimmed.startsWith('## ')) {
+                        const content = parseInline(escapeHTML(trimmed.substring(3)));
+                        htmlBlocks.push(`
+                            <h2 class="text-[1.32em] font-bold text-[#356899] mt-[1.65em] mb-[0.65em] leading-[1.3]">
+                                ${content}
+                            </h2>
+                        `);
+                    }
+                    // # Titlu principal (centrat, albastru steel, bold, spațiat generos)
+                    else if (trimmed.startsWith('# ')) {
+                        const content = parseInline(escapeHTML(trimmed.substring(2)));
+                        htmlBlocks.push(`
+                            <h1 class="text-[1.42em] font-bold text-[#3B6E9C] text-center mb-[1.75em] leading-[1.35] tracking-[-0.01em]">
+                                ${content}
+                            </h1>
+                        `);
+                    }
+                    // > Citat (linie verticală albastră în stânga și fundal subtil)
+                    else if (trimmed.startsWith('> ')) {
+                        const content = parseInline(escapeHTML(trimmed.substring(2)));
+                        htmlBlocks.push(`
+                            <blockquote class="my-[1.3em] pl-[1em] pr-[0.9em] py-[0.65em] border-l-[3px] border-[#3B6E9C] bg-[#F4F8FB] rounded-r-xl italic text-[#1F2937] leading-[1.65]">
+                                ${content}
+                            </blockquote>
+                        `);
+                    }
+                    // Paragraf standard (prima linie indentată, aliniat la stânga, aerisit)
+                    else {
+                        const content = parseInline(escapeHTML(trimmed));
+                        htmlBlocks.push(`
+                            <p class="indent-[1.5em] text-left text-[#111827] leading-[1.65] mb-[1.1em]">
+                                ${content}
+                            </p>
+                        `);
+                    }
+                }
+
+                readerContent.innerHTML = htmlBlocks.join('');
+            }
+
+            /**
+             * Actualizează dimensiunea de bază a fontului și starea butoanelor
+             */
+            function updateFontSize(newSize) {
+                currentFontSize = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, newSize));
+                readerContent.style.fontSize = `${currentFontSize}px`;
+                fontSizeDisplay.textContent = `${currentFontSize}px`;
+
+                const isMin = currentFontSize <= MIN_FONT_SIZE;
+                const isMax = currentFontSize >= MAX_FONT_SIZE;
+
+                btnDecreaseFont.disabled = isMin;
+                btnIncreaseFont.disabled = isMax;
+                btnDecreaseFont.classList.toggle('opacity-35', isMin);
+                btnDecreaseFont.classList.toggle('cursor-not-allowed', isMin);
+                btnIncreaseFont.classList.toggle('opacity-35', isMax);
+                btnIncreaseFont.classList.toggle('cursor-not-allowed', isMax);
+            }
+
+            // Evenimente click pe butoanele pastilei flotante
+            btnDecreaseFont.addEventListener('click', () => {
+                updateFontSize(currentFontSize - FONT_STEP);
+            });
+
+            btnIncreaseFont.addEventListener('click', () => {
+                updateFontSize(currentFontSize + FONT_STEP);
+            });
+
+            btnResetFont.addEventListener('click', () => {
+                updateFontSize(DEFAULT_FONT_SIZE);
+            });
+
+            // Scurtături de tastatură (+ / = pentru mărire, - pentru micșorare, 0 pentru resetare)
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+                if (e.key === '+' || e.key === '=') {
+                    e.preventDefault();
+                    updateFontSize(currentFontSize + FONT_STEP);
+                } else if (e.key === '-' || e.key === '_') {
+                    e.preventDefault();
+                    updateFontSize(currentFontSize - FONT_STEP);
+                } else if (e.key === '0') {
+                    e.preventDefault();
+                    updateFontSize(DEFAULT_FONT_SIZE);
+                }
+            });
+
+            // Randare inițială
+            renderFormattedText(TEXT_SURSA);
+            updateFontSize(DEFAULT_FONT_SIZE);
+        });
+    </script>
+</body>
+</html>
