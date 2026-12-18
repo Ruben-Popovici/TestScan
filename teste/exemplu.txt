@@ -1,0 +1,141 @@
+@titlu: 1 Samuel 28-30
+@format: 2
+
+# Sub I - Adevărat / Fals
+
+AF | v.1 | A | 1
+Afirmația de adevărat/fals numărul 1.
+> Textul din verset pentru *întrebarea* 1.
+
+AF | v.2 | F | 2
+Afirmația de adevărat/fals numărul 2.
+> Textul din verset pentru *întrebarea* 2.
+
+AF | v.3 | A | 3
+Afirmația de adevărat/fals numărul 3.
+> Textul din verset pentru *întrebarea* 3.
+
+AF | v.4 | F | 4
+Afirmația de adevărat/fals numărul 4.
+> Textul din verset pentru *întrebarea* 4.
+
+AF | v.5 | A | 5
+Afirmația de adevărat/fals numărul 5.
+> Textul din verset pentru *întrebarea* 5.
+
+AF | v.6 | F | 6
+Afirmația de adevărat/fals numărul 6.
+> Textul din verset pentru *întrebarea* 6.
+
+AF | v.7 | A | 7
+Afirmația de adevărat/fals numărul 7.
+> Textul din verset pentru *întrebarea* 7.
+
+AF | v.8 | F | 8
+Afirmația de adevărat/fals numărul 8.
+> Textul din verset pentru *întrebarea* 8.
+
+AF | v.9 | A | 9
+Afirmația de adevărat/fals numărul 9.
+> Textul din verset pentru *întrebarea* 9.
+
+AF | v.10 | F | 10
+Afirmația de adevărat/fals numărul 10.
+> Textul din verset pentru *întrebarea* 10.
+
+# Sub II - Alege o variantă
+
+ABC | v.1 | A | 1
+Întrebarea cu trei variante numărul 1?
+a) prima variantă
+b) a doua variantă
+c) a treia variantă
+
+ABC | v.2 | C | 2
+Întrebarea cu trei variante numărul 2?
+a) prima variantă
+b) a doua variantă
+c) a treia variantă
+
+ABC | v.3 | B | 3
+Întrebarea cu trei variante numărul 3?
+a) prima variantă
+b) a doua variantă
+c) a treia variantă
+
+ABC | v.4 | A | 4
+Întrebarea cu trei variante numărul 4?
+a) prima variantă
+b) a doua variantă
+c) a treia variantă
+
+ABC | v.5 | C | 5
+Întrebarea cu trei variante numărul 5?
+a) prima variantă
+b) a doua variantă
+c) a treia variantă
+
+ABC | v.6 | B | 6
+Întrebarea cu trei variante numărul 6?
+a) prima variantă
+b) a doua variantă
+c) a treia variantă
+
+ABC | v.7 | A | 7
+Întrebarea cu trei variante numărul 7?
+a) prima variantă
+b) a doua variantă
+c) a treia variantă
+
+ABC | v.8 | C | 8
+Întrebarea cu trei variante numărul 8?
+a) prima variantă
+b) a doua variantă
+c) a treia variantă
+
+ABC | v.9 | B | 9
+Întrebarea cu trei variante numărul 9?
+a) prima variantă
+b) a doua variantă
+c) a treia variantă
+
+ABC | v.10 | A | 10
+Întrebarea cu trei variante numărul 10?
+a) prima variantă
+b) a doua variantă
+c) a treia variantă
+
+# Sub III - Asociere
+
+ASOC | v.1-5 | BDAEC | 1
+Asociați personajul cu fapta lui.
+1) Saul
+2) David
+3) Femeia din En-Dor
+4) Achiș
+5) Samuel
+A) a chemat un mort
+B) a mers la femeie noaptea
+C) a fost chemat din moarte
+D) a fugit la filisteni
+E) a fost fericit
+
+# Sub IV - Alegere multiplă
+
+MULTI | v.1 | a,c | 1
+Care dintre variante sunt corecte la întrebarea 1? (mai multe răspunsuri)
+a) prima
+b) a doua
+c) a treia
+
+MULTI | v.2 | b | 2
+Care dintre variante sunt corecte la întrebarea 2? (mai multe răspunsuri)
+a) prima
+b) a doua
+c) a treia
+
+MULTI | v.3 | a,b,c | 3
+Care dintre variante sunt corecte la întrebarea 3? (mai multe răspunsuri)
+a) prima
+b) a doua
+c) a treia
