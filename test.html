@@ -123,9 +123,13 @@ function parse2(text) {
       const options = [], items = [], body = [], vl = [];
       lines.slice(1).forEach(l => {
         const mi = type === "ASOC" ? l.match(/^(\d+)[.)]\s*(.*)/) : null, mo = l.match(/^([A-Ea-e])[.)]\s*(.*)/);
-        if (l.startsWith(">")) vl.push(l.slice(1).trim());
+        if (l.startsWith(">")) {
+          const x = l.slice(1).trim();
+          if (type === "ASOC" && options.length) options[options.length - 1].vt = ((options[options.length - 1].vt || "") + " " + x).trim();
+          else vl.push(x);
+        }
         else if (mi) items.push(mi[2]);
-        else if (mo && type !== "AF") options.push({ k: mo[1].toUpperCase(), t: mo[2] });
+        else if (mo && type !== "AF") options.push({ k: mo[1].toUpperCase(), t: mo[2], vt: "" });
         else body.push(l);
       });
       if (type === "AF") options.push({ k: "A", t: "Adevărat" }, { k: "F", t: "Fals" });
@@ -167,7 +171,7 @@ function render2(chs, root, mode = "barem") {
       const v = document.createElement("div");
       v.className = "verse";
       v.innerHTML = `<b>${q.verse}</b>` + (q.verseText ? ` — ${fmt(q.verseText)}` : "");
-      const it = { q, card, v, units: [], opts: [] };
+      const it = { q, card, v, units: [], opts: [], extra: [] };
       if (q.type === "ASOC") {
         card.innerHTML = `${fmt(q.text)}<div class="amap">${q.options.map(o => `<div><b>${o.k})</b> ${fmt(o.t)}</div>`).join("")}</div>`;
         q.picks = [];
@@ -183,6 +187,14 @@ function render2(chs, root, mode = "barem") {
           });
           card.appendChild(row);
           const key = q.answer[i];
+          const ao = q.options.find(o => o.k === key);
+          if (ao && ao.vt) {
+            const iv = document.createElement("div");
+            iv.className = "verse";
+            iv.innerHTML = `<b>${i + 1}. ${fmt(txt)}</b> — ${fmt(ao.vt)}`;
+            card.appendChild(iv);
+            it.extra.push(iv);
+          }
           it.units.push({ pts: W2[2], done: () => !!q.picks[i], ok: () => q.picks[i] === key,
             mark: () => btns.forEach(d => { d.classList.add("locked"); d.classList.remove("sel");
               if (d.dataset.k === key) d.classList.add("correct"); else if (d.dataset.k === q.picks[i]) d.classList.add("wrong"); }) });
@@ -239,6 +251,7 @@ function render2(chs, root, mode = "barem") {
         btn.dataset.on = show ? "1" : "";
         btn.textContent = show ? "Ascunde răspunsul" : "Arată răspunsul";
         v.style.display = show ? "block" : "none";
+        it.extra.forEach(x => x.style.display = show ? "block" : "none");
         if (q.type === "ASOC") {
           card.querySelectorAll(".arow").forEach((row, i) => row.querySelectorAll(".opt").forEach(d => {
             const ok = d.dataset.k === q.answer[i];
@@ -270,7 +283,7 @@ function render2(chs, root, mode = "barem") {
       score.revealed = true;
       updateScore();
       setLock(false);
-      items.forEach(i => { i.units.forEach(u => u.mark()); i.v.style.display = "block"; });
+      items.forEach(i => { i.units.forEach(u => u.mark()); i.v.style.display = "block"; i.extra.forEach(x => x.style.display = "block"); });
       const wrong = items.filter(i => i.units.some(u => !u.ok()));
       wrong.forEach(i => i.card.classList.add("wrongcard"));
       postFinish(root, wrong);
