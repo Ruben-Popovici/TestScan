@@ -188,10 +188,10 @@ function render2(chs, root, mode = "barem") {
           card.appendChild(row);
           const key = q.answer[i];
           const ao = q.options.find(o => o.k === key);
-          if (ao && ao.vt) {
+          if (ao) {
             const iv = document.createElement("div");
             iv.className = "verse";
-            iv.innerHTML = `<b>${i + 1}. ${fmt(txt)}</b> — ${fmt(ao.vt)}`;
+            iv.innerHTML = `<b>${i + 1}. ${fmt(txt)} - ${fmt(ao.t)}</b>` + (ao.vt ? `<br>${fmt(ao.vt)}` : "");
             card.appendChild(iv);
             it.extra.push(iv);
           }
