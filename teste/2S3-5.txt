@@ -1,4 +1,4 @@
-@titlu: 1 Samuel 28-30
+@titlu: 2 Samuel 3-5
 @format: 2
 
 # Sub I - Adevărat / Fals
