@@ -115,10 +115,15 @@ Asociați personajul cu fapta lui.
 4) Achiș
 5) Samuel
 A) a chemat un mort
+> verset pentru a
 B) a mers la femeie noaptea
+> verset pentru b
 C) a fost chemat din moarte
+> verset pentru c
 D) a fugit la filisteni
+> verset pentru d
 E) a fost fericit
+> verset pentru e
 
 # Sub IV - Alegere multiplă
 
