@@ -58,6 +58,11 @@
   #sendBox{border:2px solid #25a244;background:#f2fff4}
   #sendBox input{padding:8px;font-size:1.05em;width:100%;box-sizing:border-box;margin:6px 0}
   #sendBox .wa{background:#25a244;color:#fff;border:0;border-radius:8px;font-weight:bold;padding:10px 14px}
+  .arow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+  .arow .atxt{flex:1 1 100%}
+  .arow .opt{min-width:38px;text-align:center;padding:8px 10px;border:2px solid #ddd;margin:0}
+  .amap{background:#f6f6f6;border-radius:8px;padding:6px 10px;margin:8px 0}
+  .arow .opt.sel::before{content:none}
   #sendBox .msg{font-size:.9em;color:#555;margin-top:6px}
 </style>
 </head>
@@ -74,6 +79,11 @@
 <div id="admin" style="display:none"></div>
 
 <script>
+// FORMAT 2 (foaia nouă) — fișierul începe cu „@titlu: …” și „@format: 2”:
+//   AF    | verset | A | ordine        (10 întrebări; răspuns A sau F)
+//   ABC   | verset | B | ordine        (10 întrebări; variante a) b) c); răspuns A, B sau C)
+//   ASOC  | verset | BDAEC | 1         (un singur bloc: enunț, apoi 1) … 5) și variantele A) … E); răspunsul = 5 litere, câte una pe enunț)
+//   MULTI | verset | a,c | ordine      (3 întrebări; variante a) b) c); răspuns = toate literele corecte)
 // Format: TIP | verset | răspuns | ordine
 // TIP = AF, ABC sau NOTA. Capitol nou = linie care începe cu "# ".
 // Întrebările se separă printr-o linie goală.
@@ -94,6 +104,195 @@ function fmt(s) {
     .replace(/(?<![*\w])\*([^*\s][^*]*?)\*(?![*\w])/g, "<b>$1</b>")
     .replace(/(?<![_\w])_([^_\s][^_]*?)_(?![_\w])/g, "<i>$1</i>");
   return s.replace(/\u0001(\d+)\u0002/g, (m, i) => links[i]);
+}
+
+// ===== FORMAT 2 (foaia nouă): I. A/F (10) · II. A/B/C (10) · III. Asociere (5 enunțuri, A–E) · IV. Alegere multiplă (3) =====
+let F2 = false;
+const W2 = [2, 3, 5, 5], MAXPTS2 = 10 * 2 + 10 * 3 + 5 * 5 + 3 * 5;   // trebuie să fie la fel ca în aplicație (Setări → puncte)
+let ITEMS2 = [];
+const T2 = ["I. Adevărat / Fals", "II. Alege o variantă", "III. Asociere", "IV. Alegere multiplă (mai multe răspunsuri pot fi corecte)"];
+function parse2(text) {
+  const all = [];
+  text.replace(/^@.*$/gm, "").split(/^# /m).filter(s => s.trim()).forEach(block => {
+    const [, ...rest] = block.split("\n");
+    rest.join("\n").split(/\n\s*\n/).map(q => q.trim()).filter(Boolean).forEach(q => {
+      const lines = q.split("\n");
+      const [t0, verse = "", answer = "", order = ""] = lines[0].split("|").map(s => s.trim());
+      const type = t0.toUpperCase();
+      if (!["AF", "ABC", "ASOC", "MULTI"].includes(type)) return;
+      const options = [], items = [], body = [], vl = [];
+      lines.slice(1).forEach(l => {
+        const mi = type === "ASOC" ? l.match(/^(\d+)[.)]\s*(.*)/) : null, mo = l.match(/^([A-Ea-e])[.)]\s*(.*)/);
+        if (l.startsWith(">")) vl.push(l.slice(1).trim());
+        else if (mi) items.push(mi[2]);
+        else if (mo && type !== "AF") options.push({ k: mo[1].toUpperCase(), t: mo[2] });
+        else body.push(l);
+      });
+      if (type === "AF") options.push({ k: "A", t: "Adevărat" }, { k: "F", t: "Fals" });
+      const o = parseInt(order);
+      all.push({ type, verse, verseText: vl.join(" "), answer: answer.toUpperCase().replace(/[^A-Z]/g, ""),
+        order: isNaN(o) ? null : o, text: body.join("<br>"), options, items });
+    });
+  });
+  const by = ty => all.filter(q => q.type === ty).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  return ["AF", "ABC", "ASOC", "MULTI"].map((ty, i) => ({ title: T2[i], questions: by(ty) }));
+}
+function render2(chs, root, mode = "barem") {
+  root.innerHTML = "";
+  if (mode === "test") { if (arrow) arrow.remove(); arrow = null; }
+  const items = [];
+  let locked = false;
+  if (mode === "test") {
+    ITEMS2 = items;
+    score.correct = 0; score.answered = 0; score.points = 0; score.revealed = false; score.total = 28;
+    scoreBar = document.createElement("div");
+    scoreBar.className = "scorebar";
+    scoreTxt = document.createElement("span");
+    const again = document.createElement("button");
+    again.textContent = "Reia testul";
+    again.style.marginLeft = "12px";
+    again.onclick = () => { render2(chs, root, "test"); setLock(true); window.scrollTo(0, 0); };
+    scoreBar.append(scoreTxt, again);
+    root.appendChild(scoreBar);
+    updateScore();
+  }
+  const refresh = () => { score.answered = items.reduce((n, i) => n + i.units.filter(u => u.done()).length, 0); updateScore(); };
+  chs.forEach(ch => {
+    const h = document.createElement("h2");
+    h.textContent = ch.title;
+    root.appendChild(h);
+    ch.questions.forEach((q, n) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      const v = document.createElement("div");
+      v.className = "verse";
+      v.innerHTML = `<b>${q.verse}</b>` + (q.verseText ? ` — ${fmt(q.verseText)}` : "");
+      const it = { q, card, v, units: [], opts: [] };
+      if (q.type === "ASOC") {
+        card.innerHTML = `${fmt(q.text)}<div class="amap">${q.options.map(o => `<div><b>${o.k})</b> ${fmt(o.t)}</div>`).join("")}</div>`;
+        q.picks = [];
+        q.items.forEach((txt, i) => {
+          const row = document.createElement("div");
+          row.className = "arow";
+          row.innerHTML = `<span class="atxt"><b>${i + 1}.</b> ${fmt(txt)}</span>`;
+          const btns = q.options.map(o => {
+            const d = document.createElement("span");
+            d.className = "opt" + (mode === "test" ? " pick" : "");
+            d.dataset.k = o.k; d.textContent = o.k;
+            row.appendChild(d); return d;
+          });
+          card.appendChild(row);
+          const key = q.answer[i];
+          it.units.push({ pts: W2[2], done: () => !!q.picks[i], ok: () => q.picks[i] === key,
+            mark: () => btns.forEach(d => { d.classList.add("locked"); d.classList.remove("sel");
+              if (d.dataset.k === key) d.classList.add("correct"); else if (d.dataset.k === q.picks[i]) d.classList.add("wrong"); }) });
+          if (mode === "test") btns.forEach(d => d.onclick = () => {
+            if (locked) return;
+            q.picks[i] = d.dataset.k;
+            btns.forEach(x => x.classList.toggle("sel", x === d));
+            refresh();
+          });
+          else btns.forEach(d => d.dataset.row = i);
+        });
+      } else {
+        card.innerHTML = `<b>${q.order ?? n + 1}.</b> ${fmt(q.text)}`;
+        const opts = q.options.map(o => {
+          const d = document.createElement("div");
+          d.className = "opt" + (mode === "test" ? " pick" : "");
+          d.dataset.k = o.k;
+          d.innerHTML = (q.type === "AF" ? "" : o.k + ") ") + fmt(o.t);
+          card.appendChild(d); return d;
+        });
+        it.opts = opts;
+        if (q.type === "MULTI") {
+          q.sel = new Set();
+          const key = new Set([...q.answer]);
+          it.units.push({ pts: W2[3], done: () => q.sel.size > 0, ok: () => q.sel.size === key.size && [...q.sel].every(k => key.has(k)),
+            mark: () => opts.forEach(d => { d.classList.add("locked"); d.classList.remove("sel");
+              if (key.has(d.dataset.k)) d.classList.add("correct"); else if (q.sel.has(d.dataset.k)) d.classList.add("wrong"); }) });
+          if (mode === "test") opts.forEach(d => d.onclick = () => {
+            if (locked) return;
+            const k = d.dataset.k;
+            q.sel.has(k) ? q.sel.delete(k) : q.sel.add(k);
+            d.classList.toggle("sel", q.sel.has(k));
+            refresh();
+          });
+        } else {
+          const key = q.answer;
+          it.units.push({ pts: W2[q.type === "AF" ? 0 : 1], done: () => !!q.pick, ok: () => q.pick === key,
+            mark: () => opts.forEach(d => { d.classList.add("locked"); d.classList.remove("sel");
+              if (d.dataset.k === key) d.classList.add("correct"); else if (d.dataset.k === q.pick) d.classList.add("wrong"); }) });
+          if (mode === "test") opts.forEach(d => d.onclick = () => {
+            if (locked) return;
+            q.pick = d.dataset.k;
+            opts.forEach(x => x.classList.toggle("sel", x === d));
+            refresh();
+          });
+        }
+      }
+      items.push(it);
+      if (mode === "test") { card.append(v); root.appendChild(card); return; }
+      const btn = document.createElement("button");
+      btn.textContent = "Arată răspunsul";
+      btn.onclick = () => {
+        const show = !btn.dataset.on;
+        btn.dataset.on = show ? "1" : "";
+        btn.textContent = show ? "Ascunde răspunsul" : "Arată răspunsul";
+        v.style.display = show ? "block" : "none";
+        if (q.type === "ASOC") {
+          card.querySelectorAll(".arow").forEach((row, i) => row.querySelectorAll(".opt").forEach(d => {
+            const ok = d.dataset.k === q.answer[i];
+            d.classList.toggle("correct", show && ok); d.classList.toggle("wrong", show && !ok);
+          }));
+        } else card.querySelectorAll(".opt").forEach(o => {
+          const ok = q.answer.includes(o.dataset.k);
+          o.classList.toggle("correct", show && ok);
+          o.classList.toggle("false", show && ok && q.type === "AF" && q.answer === "F");
+          o.classList.toggle("wrong", show && !ok && q.type !== "AF");
+        });
+      };
+      card.append(btn, v);
+      root.appendChild(card);
+    });
+  });
+  if (mode === "test") {
+    const fin = document.createElement("button");
+    fin.className = "bigbtn";
+    fin.textContent = "Am terminat";
+    root.appendChild(fin);
+    fin.onclick = () => {
+      if (score.answered < score.total)
+        alert("Nu ai răspuns la toate întrebările (" + score.answered + "/" + score.total + "). Cele fără răspuns se numără greșite.");
+      locked = true;
+      fin.remove();
+      score.correct = 0; score.points = 0;
+      items.forEach(i => i.units.forEach(u => { if (u.ok()) { score.correct++; score.points += u.pts; } }));
+      score.revealed = true;
+      updateScore();
+      setLock(false);
+      items.forEach(i => { i.units.forEach(u => u.mark()); i.v.style.display = "block"; });
+      const wrong = items.filter(i => i.units.some(u => !u.ok()));
+      wrong.forEach(i => i.card.classList.add("wrongcard"));
+      postFinish(root, wrong);
+    };
+  }
+}
+// Mesajul formatului 2: TF2|titlu|nume|A/F (10)|A/B/C (10)|asociere (5)|multiplă (3, separate prin virgulă). „-” = fără răspuns.
+function buildMessage2(name) {
+  const it = ITEMS2, L = t => it.filter(i => i.q.type === t);
+  const af = L("AF").map(i => i.q.pick || "-").join("");
+  const abc = L("ABC").map(i => i.q.pick || "-").join("");
+  const as = L("ASOC").length ? [0, 1, 2, 3, 4].map(k => L("ASOC")[0].q.picks[k] || "-").join("") : "-----";
+  const mc = L("MULTI").map(i => i.q.sel.size ? [...i.q.sel].sort().join("") : "-").join(",");
+  const clean = name.replace(/[|\n\r]+/g, " ").replace(/\s+/g, " ").trim();
+  const now = BASE + score.points, max = BASE + MAXPTS2;
+  return "📝 " + TEST_TITLE + "\n" + clean + ": " + now + "/" + max + " (" + score.correct + "/" + score.total + " corecte)" +
+    "\nTF2|" + TEST_TITLE + "|" + clean + "|" + af + "|" + abc + "|" + as + "|" + mc;
+}
+function keyLines2() {
+  const q = t => chapters.flatMap(c => c.questions).filter(x => x.type === t);
+  return [q("AF").map(x => x.answer).join(""), q("ABC").map(x => x.answer).join(""),
+    q("ASOC").map(x => x.answer).join(""), q("MULTI").map(x => [...x.answer].sort().join("")).join(" ")];
 }
 
 function parse(text) {
@@ -137,15 +336,15 @@ const BASE = 10, POINTS = 3;
 let TEST_TITLE = "";   // vine din linia „@titlu: ...” a fișierului testului
 // Opțional: numărul tău în format internațional, fără + (ex. "40712345678"). Dacă îl lași gol,
 // elevul alege singur contactul în WhatsApp. Dacă îl pui, numărul tău devine vizibil în pagină.
-const TEACHER_PHONE = "40766233640";
+const TEACHER_PHONE = "";
 const scored = ch => !/recapitulare/i.test(ch.title);
 const score = { correct: 0, answered: 0, total: 0 };
 let scoreBar = null, scoreTxt = null;
 
 function updateScore() {
   if (!scoreBar) return;
-  const now = BASE + POINTS * score.correct;
-  const max = BASE + POINTS * score.total;
+  const now = BASE + (F2 ? score.points : POINTS * score.correct);
+  const max = BASE + (F2 ? MAXPTS2 : POINTS * score.total);
   if (!score.revealed) {          // în timpul testului nu se arată nota
     scoreBar.classList.remove("final");
     scoreTxt.textContent = "Răspunsuri: " + score.answered + "/" + score.total;
@@ -266,6 +465,12 @@ function render(chapters, root, mode = "barem") {
       });
       const wrong = items.filter(i => i.counts && i.q.pick !== i.q.answer);
       wrong.forEach(i => i.card.classList.add("wrongcard"));
+      postFinish(root, wrong);
+    };
+  }
+}
+
+function postFinish(root, wrong) {
       const box = buildSendBox();
       root.appendChild(box);
       const note = document.createElement("div");
@@ -325,8 +530,6 @@ function render(chapters, root, mode = "barem") {
         wrap.appendChild(ack);
         i.card.appendChild(wrap);
       });
-    };
-  }
 }
 
 function setLock(on) {                       // cât timp se dă testul, tabul Barem e blocat
@@ -339,6 +542,7 @@ let arrow = null;
 // Mesajul: o linie pentru oameni + o linie "TF|titlu|nume|răspunsuri capitol 1|capitol 2|capitol 3"
 // pe care o citește aplicația Test Fulger. Răspunsurile: A/F cu majuscule, a/b/c cu litere mici, "-" = fără răspuns.
 function buildMessage(name) {
+  if (F2) return buildMessage2(name);
   const parts = chapters.filter(scored).map(ch => {
     const qs = ch.questions.filter(q => q.type !== "NOTA");
     const af = qs.filter(q => q.type === "AF").map(q => q.pick ? q.pick.toUpperCase() : "-").join("");
@@ -347,7 +551,7 @@ function buildMessage(name) {
   });
   const clean = name.replace(/[|\n\r]+/g, " ").replace(/\s+/g, " ").trim();
   const now = BASE + POINTS * score.correct, max = BASE + POINTS * score.total;
-  return "📝 " + TEST_TITLE + "\n" + clean + ": " + now + "/" + max +
+  return "📝 " + TEST_TITLE + "\n" + clean + ": " + now + "/" + max + " (" + score.correct + "/" + score.total + " corecte)" +
     "\nTF|" + TEST_TITLE + "|" + clean + "|" + parts.join("|");
 }
 
@@ -430,7 +634,7 @@ const adminBox = document.getElementById("admin");
 
 function showKey() {
   adminBox.innerHTML = "";
-  const lines = chapters.map(keyOf);
+  const lines = F2 ? keyLines2() : chapters.map(keyOf);
   const full = "BAREM COMPLET:\n" + lines.join("\n");
   const ta = document.createElement("textarea");
   ta.readOnly = true; ta.rows = lines.length + 1; ta.value = full;
@@ -601,11 +805,13 @@ async function start() {
     const head = parseHeader(raw);
     text = raw.replace(/^@.*$/gm, "");
     TEST_TITLE = head.titlu || name;
-    chapters = parse(text);
+    F2 = head.format === "2";
+    chapters = F2 ? parse2(text) : parse(text);
     if (!chapters.length) throw new Error("gol");
     document.title = TEST_TITLE;
-    render(chapters, document.getElementById("myText"), "barem");
-    render(chapters, document.getElementById("test"), "test");
+    const R = F2 ? render2 : render;
+    R(chapters, document.getElementById("myText"), "barem");
+    R(chapters, document.getElementById("test"), "test");
     openTab(startTab());
   } catch (e) {
     showProblem("Nu am putut încărca testul „" + name + "”.<div style='font-weight:normal;margin-top:8px;word-break:break-all'>" +
