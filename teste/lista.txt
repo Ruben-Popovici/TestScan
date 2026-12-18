@@ -1,4 +1,5 @@
 # cel mai nou test primul; format:  numele fișierului (fără .txt) | titlul afișat
+2S3-5 | 2 Samuel 3-5
 12S31-2 | 1-2 Samuel 31-2
 1S28-30 | 1 Samuel 28-30
 1S25-27 | 1 Samuel 25-27
