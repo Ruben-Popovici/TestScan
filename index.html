@@ -290,8 +290,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DEF=()=>({
   app:APP,
-  settings:TUNET?{title:'Povestea de azi',chapters:['','',''],pts:1,p:[2,3,5,5],base:0,thr:0.55,charts:true,tmax:100}
-                :{title:'1 Samuel 16-18',chapters:['16','17','18'],pts:3,p:[2,3,5,5],base:10,thr:0.55,charts:true,tmax:100},
+  settings:TUNET?{title:'Povestea de azi',chapters:['','',''],pts:1,p:[2,3,5,5],noShare:[],base:0,thr:0.55,charts:true,tmax:100}
+                :{title:'1 Samuel 16-18',chapters:['16','17','18'],pts:3,p:[2,3,5,5],noShare:[],base:10,thr:0.55,charts:true,tmax:100},
   people:Array.from({length:NP},()=>({name:'',group:''})),
   act:[],       // activity bonus points given in class: [{idx,p,t}]
   key:[0,1,2].map(()=>Array(10).fill(null)),
@@ -316,7 +316,7 @@ function normalize(s){
   const o=Object.assign({},d);
   const se=Object.assign({},d.settings,(s.settings&&typeof s.settings==='object')?s.settings:{});
   se.title=str(se.title)||d.settings.title;se.pts=Math.max(1,num(se.pts,3));se.p=(Array.isArray(se.p)&&se.p.length===4)?se.p.map((x,i)=>Math.max(0,num(x,[2,3,5,5][i]))):[2,3,5,5];se.base=Math.max(0,num(se.base,10));
-  se.thr=Math.min(0.9,Math.max(0.2,num(se.thr,0.55)));se.tmax=Math.max(1,Math.round(num(se.tmax,100)));se.charts=se.charts!==false;
+  se.thr=Math.min(0.9,Math.max(0.2,num(se.thr,0.55)));se.tmax=Math.max(1,Math.round(num(se.tmax,100)));se.charts=se.charts!==false;se.noShare=(Array.isArray(se.noShare)?se.noShare:[]).filter(x=>typeof x==='string');
   se.chapters=[0,1,2].map(i=>str(Array.isArray(se.chapters)&&se.chapters[i]!=null?se.chapters[i]:d.settings.chapters[i]));
   o.settings=se;
   o.people=Array.from({length:NP},(_,i)=>{const p=Array.isArray(s.people)?s.people[i]:null;return {name:str(p&&p.name),group:str(p&&p.group)};});
@@ -336,7 +336,7 @@ function normalize(s){
     const r={idx,scores:Array.isArray(e.scores)?e.scores.slice(0,3).map(x=>num(x,0)):[0,0,0],total,t:num(e.t,Date.now()),issues:num(e.issues,0),v:2};
     if(Array.isArray(e.ans)&&e.ans.length===28&&e.l===2){r.ans=e.ans.map(x=>Math.round(num(x,-1)));r.l=2;}
     if(e.direct===true)r.direct=true;
-    {const b=num(e.bonus,0);if(b)r.bonus=b;}
+    {const b=num(e.bonus,0);if(b)r.bonus=b;}{const cl=num(e.cls,0);if(cl)r.cls=cl;}
     return r;
   }).filter(Boolean);
   const dedupe=a=>{const m=new Map();a.forEach(r=>{const p=m.get(r.idx);if(!p||r.t>=p.t)m.set(r.idx,r);});return [...m.values()];};
@@ -359,7 +359,7 @@ function normalize(s){
     const lay=(TUNET||(!legacy&&t.lay===2))?2:1;
     return {id:str(t.id)||('r'+i),title:str(t.title!=null?t.title:t.name)||('Test '+(i+1)),
       chapters:(Array.isArray(t.chapters)&&t.chapters.length?[0,1,2].map(j=>str(t.chapters[j]!=null?t.chapters[j]:se.chapters[j])):(chaptersFromTitle(str(t.title!=null?t.title:t.name))||se.chapters.slice())),
-      date:num(t.date,results.length?Math.min(...results.map(r=>r.t)):Date.now()),max:num(t.max,0)||(TUNET?se.tmax:(lay===1?se.base+30*se.pts:mxOf(se))),lay,key:fixKey(t.key,lay),results,quiz:lay===2?fixQuiz(t.quiz):null};
+      date:num(t.date,results.length?Math.min(...results.map(r=>r.t)):Date.now()),max:num(t.max,0)||(TUNET?se.tmax:(lay===1?se.base+30*se.pts:mxOf(se))),lay,send:(Array.isArray(t.send)?t.send:[]).filter(x=>Number.isInteger(x)),key:fixKey(t.key,lay),results,quiz:lay===2?fixQuiz(t.quiz):null};
   };
   let tests,active=null;
   if(Array.isArray(s.tests)){tests=s.tests.map(fixTest).filter(Boolean);active=s.active;}
@@ -372,16 +372,21 @@ function normalize(s){
   o.tests=tests;o.active=tests.some(t=>t.id===active)?active:null;
   o.act=(Array.isArray(s.act)?s.act:[]).map(a=>{
     if(!a||typeof a!=='object')return null;const idx=Math.round(num(a.idx,0)),p=Math.round(num(a.p,0));
-    return (idx<1||idx>NP||!p)?null:{idx,p,t:num(a.t,Date.now())};}).filter(Boolean).slice(-6000);
+    return (idx<1||idx>NP||!p)?null:{idx,p,t:num(a.t,Date.now()),k:typeof a.k==='string'?a.k:null};}).filter(Boolean).slice(-6000);
   o.app=APP;o.draftDate=num(s.draftDate,null);o.ver=4;
   return o;
 }
-function save(){try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){toast('Nu s-a putut salva în acest browser.');}}
+function syncCls(){ // class activity points flow into the grade of the test that was active when they were given
+  const m=new Map();st.act.forEach(a=>{if(a.k){const k=a.k+'|'+a.idx;m.set(k,(m.get(k)||0)+a.p);}});
+  st.tests.forEach(t=>t.results.forEach(e=>{const w=m.get(t.id+'|'+e.idx)||0,c=e.cls||0;if(w!==c){e.total+=w-c;if(w)e.cls=w;else delete e.cls;}}));
+}
+function save(){syncCls();try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){toast('Nu s-a putut salva în acest browser.');}}
 function toast(m,ms=3500){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms);}
 const maxTotal=()=>{const s=st.settings;return TUNET?s.tmax:s.base+10*s.p[0]+10*s.p[1]+5*s.p[2]+3*s.p[3];};
 // red (lowest possible score) -> yellow -> green (full marks)
-const scoreColor=(t,mx)=>{
-  const b=st.settings.base,f=Math.max(0,Math.min(1,(t-b)/Math.max(1,(mx||maxTotal())-b)));
+const scoreColor=(t,mx)=>{const b=st.settings.base;return fracColor((t-b)/Math.max(1,(mx||maxTotal())-b));};
+const fracColor=f0=>{
+  const f=Math.max(0,Math.min(1,f0));
   const A=[220,38,38],M=[250,204,21],G=[22,163,74];          // red -> yellow -> green, blended smoothly
   const [p,q,u]=f<0.5?[A,M,f*2]:[M,G,(f-0.5)*2];
   return `rgb(${p.map((v,i)=>(v+(q[i]-v)*u).toFixed(1)).join(',')})`;
@@ -484,6 +489,7 @@ async function scanFile(file){
 }
 
 // Names for the sections of the sheet.
+const SEC4=[[0,0,10,'Sub I · Adevărat / Fals'],[1,0,10,'Sub II · A / B / C'],[2,0,5,'Sub III · Asociere'],[2,5,8,'Sub IV · Alegere multiplă']];
 const SECH=['Sub I · Adevărat / Fals','Sub II · A / B / C','Sub III · Asociere  ·  Sub IV · Alegere multiplă'];
 const qpos=(c,q)=>c===0?{s:'I',n:q+1}:c===1?{s:'II',n:q+1}:q<5?{s:'III',n:q+1}:{s:'IV',n:q-4};
 const qname=(c,q)=>{const p=qpos(c,q);return `Sub ${p.s} · ${p.n}`;};
@@ -610,11 +616,12 @@ function sortedResults(){ // scored results + named people without a result ({id
   return got.sort((x,y)=>x.t-y.t).concat(absent);
 }
 function shareText(){
-  const s=st.settings,lines=[`*${s.title}*`];let lastG=null;
+  const s=st.settings,lines=[`*${s.title}*`],T=activeTest();let lastG=null;
   for(const e of sortedResults()){
     const g=st.people[e.idx-1].group||'';
+    if(s.noShare.includes(g)&&!(T&&(T.send||[]).includes(e.idx)))continue;
     if(sortMode==='group'&&g!==lastG){lines.push('','*'+(g||'—')+'*');lastG=g;}
-    lines.push(e.absent?`${pname(e.idx)}: absent`:`${pname(e.idx)}: ${e.total}/${maxTotal()}`);
+    lines.push(e.absent?`${pname(e.idx)}: absent`:`${pname(e.idx)}: ${e.total}/${maxTotal()}${e.cls?` (${fmtP(e.cls)} clasă)`:''}`);
   }
   return lines.join('\n');
 }
@@ -645,7 +652,7 @@ function testStats(t){
   return {n:rs.length,cells,key};
 }
 function regradeInfo(t){
-  let d=0;t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key||emptyKey());if(g.total+(e.bonus||0)!==e.total)d++;});return d;
+  let d=0;t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key||emptyKey());if(g.total+(e.bonus||0)+(e.cls||0)!==e.total)d++;});return d;
 }
 
 // ---------- the test itself (questions imported from the .txt file, format 2) ----------
@@ -752,8 +759,8 @@ function statsHtml(){
   const top=S.cells.filter(x=>x.k&&x.wrong+x.blank>0).sort((a,b)=>(b.wrong+b.blank)-(a.wrong+a.blank)).slice(0,5);
   const rg=regradeInfo(t);
   return `<details class="card" id="qstats" ${statsOpen?'open':''}><summary><b>Statistici pe întrebări</b> <span class="mut">(${S.n} foi)</span></summary>
-  ${[0,1,2].map(c=>`<div class="mut" style="margin:8px 0 2px">${SECH[c]}</div><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">${S.cells.filter(x=>x.c===c).map(x=>{
-    const bad=x.wrong+x.blank;const bg=x.k&&x.n?scoreColor(x.right,x.n):'var(--line)';
+  ${SEC4.map(([c,a,b,h])=>`<div class="mut" style="margin:8px 0 2px">${h}</div><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">${S.cells.filter(x=>x.c===c&&x.q>=a&&x.q<b).map(x=>{
+    const bad=x.wrong+x.blank;const bg=x.k&&x.n?fracColor(x.right/x.n):'var(--line)';
     return `<button class="qc" data-c="${c}" data-q="${x.q}" style="border:0;border-radius:8px;padding:6px 0;background:${bg};color:#000;font-weight:700;font-size:13px">${x.k?bad:'–'}</button>`;}).join('')}</div>`).join('')}
   <div class="mut" style="margin-top:6px">Numărul din pătrat = câți au greșit (sau n-au răspuns). Atinge-l pentru detalii.</div>
   <div id="qtip" style="margin-top:6px">${statTip}</div>
@@ -776,7 +783,7 @@ function wireStats(){
     copyText(`*${t.title} — întrebări greșite*\n${S.n} foi\n`+(L.length?L.join('\n'):'Toți au răspuns corect.'));};
   if($('#qrg'))$('#qrg').onclick=()=>{
     if(!confirm('Recalculez notele tuturor foilor cu baremul curent? Notele vechi se înlocuiesc.'))return;
-    t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key);e.scores=g.scores;e.total=g.total+(e.bonus||0);});
+    t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key);e.scores=g.scores;e.total=g.total+(e.bonus||0)+(e.cls||0);});
     save();renderList();toast('Notele au fost recalculate.');
   };
 }
@@ -887,7 +894,7 @@ const wireStepper=(box,id,get,set)=>{
 };
 function startDirect(idx){
   const e=idx?R().find(x=>x.idx===idx):null;
-  const d={sel:idx||0,score:e?e.total-(e.bonus||0):'',bonus:e?(e.bonus||0):0,editing:!!e};
+  const d={sel:idx||0,score:e?e.total-(e.bonus||0)-(e.cls||0):'',bonus:e?(e.bonus||0):0,editing:!!e};
   show('scan');
   const box=$('#result');
   const draw=()=>{
@@ -937,7 +944,7 @@ function quickHtml(){
   const named=st.people.map((p,i)=>({i:i+1,p})).filter(x=>x.p.name);
   if(!named.length)return `<div class="card"><b>Introducere rapidă</b><div class="mut">Adaugă mai întâi copiii în fila Persoane.</div></div>`;
   return `<div class="card"><b>Introducere rapidă a notelor</b><div class="mut" style="margin-bottom:6px">Scrie nota fiecărui copil (0–${maxTotal()}). Gol = absent. Apasă „Gata” / Enter ca să treci la următorul.</div>${
-    named.map(x=>{const r=by.get(x.i);return `<div class="qrow"><span><b>${esc(x.p.name)}</b> <span class="mut">${esc(x.p.group)}</span>${r&&r.bonus?` <span class="mut">(+${r.bonus} bonus)</span>`:''}</span><input type="number" inputmode="numeric" enterkeyhint="next" min="0" max="${maxTotal()}" data-q="${x.i}" value="${r?r.total-(r.bonus||0):''}"></div>`;}).join('')}</div>`;
+    named.map(x=>{const r=by.get(x.i);return `<div class="qrow"><span><b>${esc(x.p.name)}</b> <span class="mut">${esc(x.p.group)}</span>${r&&(r.bonus||r.cls)?` <span class="mut">(${r.bonus?'+'+r.bonus+' bonus':''}${r.bonus&&r.cls?' ':''}${r.cls?fmtP(r.cls)+' clasă':''})</span>`:''}</span><input type="number" inputmode="numeric" enterkeyhint="next" min="0" max="${maxTotal()}" data-q="${x.i}" value="${r?r.total-(r.bonus||0)-(r.cls||0):''}"></div>`;}).join('')}</div>`;
 }
 function wireQuick(){
   document.querySelectorAll('#list [data-q]').forEach(inp=>inp.onchange=()=>{
@@ -988,9 +995,25 @@ function renderClass(){
   $('#clss').onchange=e=>{clsSort=e.target.value;renderClass();};
   box.querySelectorAll('.crow button').forEach(b=>b.onclick=()=>{
     const idx=+b.closest('.crow').dataset.i,d=+b.dataset.d*clsStep;
-    st.act.push({idx,p:d,t:Date.now()});save();updateClsRow(idx,d>0);clsHeader();
+    st.act.push({idx,p:d,t:Date.now(),k:st.active||null});save();updateClsRow(idx,d>0);clsHeader();
   });
   clsHeader();
+}
+let shOpen=false;
+function shareOptHtml(){
+  const T=activeTest(),ns=st.settings.noShare;
+  const kids=ns.length?st.people.map((p,i)=>({i:i+1,p})).filter(x=>x.p.name&&ns.includes(x.p.group)&&(!T||T.results.some(r=>r.idx===x.i))):[];
+  return `<details id="shopt" ${shOpen?'open':''} style="margin-top:8px"><summary class="mut">Ce grupe se trimit în mesaj${ns.length?' · excluse: '+esc(ns.join(', ')):''}</summary>
+    <div class="mut" style="margin:6px 0">Atinge o grupă ca să nu mai apară în mesajul copiat.</div>
+    <div class="row" style="flex-wrap:wrap">${GROUPS.map(g=>`<button class="chip ${ns.includes(g)?'on':''}" data-ng="${esc(g)}">${esc(g)}${ns.includes(g)?' ✕':''}</button>`).join('')}</div>
+    ${kids.length?`<div class="mut" style="margin:8px 0 2px">Copii din grupele excluse care au rezultat la acest test — bifează cei care se trimit totuși:</div>${kids.map(x=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" data-nc="${x.i}" ${T&&(T.send||[]).includes(x.i)?'checked':''}><span>${esc(x.p.name)} <span class="mut">${esc(x.p.group)}</span></span></label>`).join('')}`:''}
+  </details>`;
+}
+function wireShareOpt(){
+  const d=$('#shopt');if(!d)return;
+  d.ontoggle=()=>{shOpen=d.open;};
+  d.querySelectorAll('[data-ng]').forEach(b=>b.onclick=()=>{const g=b.dataset.ng,ns=st.settings.noShare,i=ns.indexOf(g);i<0?ns.push(g):ns.splice(i,1);shOpen=true;save();renderList();});
+  d.querySelectorAll('[data-nc]').forEach(c=>c.onchange=()=>{const T=activeTest();if(!T)return;T.send=T.send||[];const i=+c.dataset.nc,k=T.send.indexOf(i);if(c.checked&&k<0)T.send.push(i);if(!c.checked&&k>=0)T.send.splice(k,1);shOpen=true;save();});
 }
 function renderList(){
   const box=$('#list'),res=sortedResults();
@@ -1006,13 +1029,15 @@ function renderList(){
     <button class="btn sec" id="dirbtn">${TUNET?'➕ Notă cu bonus (formular)':'➕ Notă directă (fără răspunsuri)'}</button>
     <button class="btn" id="cp">Copiază pentru WhatsApp</button>
     ${navigator.share?'<button class="btn sec" id="sh">Trimite…</button>':''}
+    ${shareOptHtml()}
   </div>
-  <div class="card">${res.length?(R().length?'<div class="mut" style="margin-bottom:4px">Atinge un rezultat ca să-l corectezi · trage-l spre stânga ca să-l ștergi</div>':'<div class="mut" style="margin-bottom:4px">Niciun rezultat încă.</div>')+res.map(e=>e.absent?`<div class="arow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span></div><div class="row"><span class="dot" style="background:var(--line)"></span><b class="mut">absent</b></div></div>`:`<div class="swipe" data-idx="${e.idx}"><div class="sbg">Șterge</div><div class="srow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span><div class="mut">${e.direct?'notă directă':e.scores.join(' / ')}${e.bonus?' · bonus '+(e.bonus>0?'+':'')+e.bonus:''}${e.issues?' · '+e.issues+' neclare':''}</div></div><div class="row"><span class="dot" style="background:${scoreColor(e.total)}"></span><b>${e.total}/${maxTotal()}</b></div></div></div>`).join(''):'<div class="mut">Niciun rezultat încă.</div>'}</div>
+  <div class="card">${res.length?(R().length?'<div class="mut" style="margin-bottom:4px">Atinge un rezultat ca să-l corectezi · trage-l spre stânga ca să-l ștergi</div>':'<div class="mut" style="margin-bottom:4px">Niciun rezultat încă.</div>')+res.map(e=>e.absent?`<div class="arow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span></div><div class="row"><span class="dot" style="background:var(--line)"></span><b class="mut">absent</b></div></div>`:`<div class="swipe" data-idx="${e.idx}"><div class="sbg">Șterge</div><div class="srow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span><div class="mut">${e.direct?'notă directă':e.scores.join(' / ')}${e.bonus?' · bonus '+(e.bonus>0?'+':'')+e.bonus:''}${e.cls?' · clasă '+fmtP(e.cls):''}${e.issues?' · '+e.issues+' neclare':''}</div></div><div class="row"><span class="dot" style="background:${scoreColor(e.total)}"></span><b>${e.total}/${maxTotal()}</b></div></div></div>`).join(''):'<div class="mut">Niciun rezultat încă.</div>'}</div>
   ${statsHtml()+importHtml()}
   ${R().length?'<button class="btn sec" id="clr">Șterge toate rezultatele acestui test</button>':''}`;
   $('#dirbtn').onclick=()=>startDirect(0);
   if(TUNET)wireQuick();wireStats();wireImport();
   $('#sort').value=sortMode;$('#sort').onchange=e=>{sortMode=e.target.value;renderList();};
+  wireShareOpt();
   $('#cp').onclick=()=>copyText(shareText());
   if($('#sh'))$('#sh').onclick=()=>navigator.share({text:shareText()}).catch(()=>{});
   box.querySelectorAll('.swipe').forEach(el=>{const idx=+el.dataset.idx;
@@ -1211,7 +1236,7 @@ function renderKey(){
     <div class="mut">4 linii: Sub I (10 × A/F) · Sub II (10 × A/B/C) · Sub III (5 litere A–E, câte una pe enunț) · Sub IV (3 grupuri de litere, ex. AC B ABC). Spațiile și virgulele din primele 3 linii sunt ignorate.</div>
     <textarea id="klist" rows="4" placeholder="AFAFAFAFAF&#10;ABCABCABCA&#10;BDAEC&#10;AC B ABC">${keyAsLines()}</textarea>
     <button class="btn sm" id="klistgo">Aplică lista</button></div>
-  <div class="card">${[0,1,2].map(c=>`<div class="mut" style="margin:8px 0 4px"><b>${SECH[c]}</b></div><div class="grid3">${Array.from({length:SECROW[c]},(_,r)=>`<button class="kc" data-c="${c}" data-r="${r}">${qshort(c,r)}. ${st.key[c][r]||'–'}</button>`).join('')}</div>`).join('')}</div>`;
+  <div class="card">${SEC4.map(([c,a,b,h])=>`<div class="mut" style="margin:8px 0 4px"><b>${h}</b></div><div class="grid3">${Array.from({length:b-a},(_,i)=>{const r=a+i;return `<button class="kc" data-c="${c}" data-r="${r}">${qshort(c,r)}. ${st.key[c][r]||'–'}</button>`;}).join('')}</div>`).join('')}</div>`;
   wireQuiz();
   $('#f-key').onchange=e=>onFile(e,'key');$('#f-key2').onchange=e=>onFile(e,'key');
   $('#klistgo').onclick=()=>{
