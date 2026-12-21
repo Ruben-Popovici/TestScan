@@ -621,7 +621,7 @@ function shareText(){
     const g=st.people[e.idx-1].group||'';
     if(s.noShare.includes(g)&&!(T&&(T.send||[]).includes(e.idx)))continue;
     if(sortMode==='group'&&g!==lastG){lines.push('','*'+(g||'—')+'*');lastG=g;}
-    lines.push(e.absent?`${pname(e.idx)}: absent`:`${pname(e.idx)}: ${e.total}/${maxTotal()}${e.cls?` (${fmtP(e.cls)} clasă)`:''}`);
+    lines.push(e.absent?`${pname(e.idx)}: absent`:`${pname(e.idx)}: ${e.total}/${maxTotal()}${e.cls?` (${fmtP(e.cls)} bonus)`:''}`);
   }
   return lines.join('\n');
 }
