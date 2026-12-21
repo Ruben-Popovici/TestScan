@@ -3,144 +3,153 @@
 
 # Sub I - Adevărat / Fals
 
-AF | v.1 | A | 1
-Afirmația de adevărat/fals numărul 1.
-> Textul din verset pentru *întrebarea* 1.
+AF | 2 Sam. 3:1 | F | 1
+Războiul a ţinut mult între casa lui Abner şi casa lui David.
+> Războiul a ţinut mult între casa lui Saul şi casa lui David. David era tot mai tare, şi casa lui Saul mergea slăbind.
 
-AF | v.2 | F | 2
-Afirmația de adevărat/fals numărul 2.
-> Textul din verset pentru *întrebarea* 2.
+AF | 2 Sam. 3:2 | F | 2
+Lui David i s-au născut fii la Hebron. Întâiul lui născut a fost Amnon, din Abigail, nevasta lui Nabal.
+> Lui David i s-au născut fii la Hebron. Întâiul lui născut a fost Amnon, din *Ahinoam din Izreel*;
 
-AF | v.3 | A | 3
-Afirmația de adevărat/fals numărul 3.
-> Textul din verset pentru *întrebarea* 3.
+AF | 2 Sam. 3:8 | A | 3
+Abner s-a mâniat foarte rău de cuvintele lui Iş-Boşet.
 
-AF | v.4 | F | 4
-Afirmația de adevărat/fals numărul 4.
-> Textul din verset pentru *întrebarea* 4.
+AF | 2 Sam. 3:11 | F | 4
+Iş-Boşet n-a îndrăznit să mai răspundă o vorbă lui Abner, pentru ca să nu îi dea împărăția lui David.
+> Iş-Boşet n-a îndrăznit să mai răspundă o vorbă lui Abner, *pentru că se temea de el*.
 
-AF | v.5 | A | 5
-Afirmația de adevărat/fals numărul 5.
-> Textul din verset pentru *întrebarea* 5.
+AF | 2 Sam. 3:12 | A | 5
+Abner a trimis soli la David ca să facă un legământ și să-l ajute să întarce tot israelul către el. 
+> Abner a trimis soli la David să-i spună din partea lui: „A cui este ţara? Fă legământ cu mine, şi mâna mea te va ajuta să întorci la tine pe tot Israelul.”
 
-AF | v.6 | F | 6
-Afirmația de adevărat/fals numărul 6.
-> Textul din verset pentru *întrebarea* 6.
+AF | 2 Sam. 4:1 | A | 6
+Când a auzit fiul lui Saul că Abner a murit la Hebron, mâinile i-au rămas fără putere şi tot Israelul s-a înspăimântat.
 
-AF | v.7 | A | 7
-Afirmația de adevărat/fals numărul 7.
-> Textul din verset pentru *întrebarea* 7.
+AF | 2 Sam. 4:2 | F | 7
+Baana și Recab erau fiii lui Rimon din beerot dintre fiii lui Iuda.
+> Fiul lui Saul avea doi capi peste cetele de război, dintre care unul se numea Baana, iar altul, Recab; erau fiii lui Rimon din Beerot, *dintre fiii lui Beniamin*. Căci Beerot era privit ca făcând parte din Beniamin,
 
-AF | v.8 | F | 8
-Afirmația de adevărat/fals numărul 8.
-> Textul din verset pentru *întrebarea* 8.
+AF | 2 Sam. 4:4 | F | 8
+Fiul lui Saul care a rămas olog de picioare la vârstă de cinci ani se numea Mefiboșet.
+> *Ionatan*, fiul lui Saul, *avea un fiu* olog de picioare şi în vârstă de cinci ani când a venit din Izreel vestea morţii lui Saul şi a lui Ionatan; doica lui l-a luat şi a fugit şi, fiindcă se grăbea să fugă, a căzut şi a rămas olog; numele lui era Mefiboşet.
 
-AF | v.9 | A | 9
-Afirmația de adevărat/fals numărul 9.
-> Textul din verset pentru *întrebarea* 9.
+AF | 2 Sam. 4:6 | A | 9
+Au pătruns până în mijlocul casei, dându-se drept negustori de grâu, şi l-au lovit în pântece; apoi Recab şi Baana, fratele său, au scăpat. 
 
-AF | v.10 | F | 10
-Afirmația de adevărat/fals numărul 10.
-> Textul din verset pentru *întrebarea* 10.
+AF | 2 Sam. 4:12 | A | 10
+Şi David a poruncit oamenilor lui să-i omoare; Au îngropat capul lui Iș-Boșet la mormântul lui Abner, la Hebron.
 
 # Sub II - Alege o variantă
 
-ABC | v.1 | A | 1
-Întrebarea cu trei variante numărul 1?
-a) prima variantă
-b) a doua variantă
-c) a treia variantă
+ABC | 2 Sam. 3:13 | B | 1
+Ce condiție i-a dat David lui Abner ca să facă legâmănt cu el?
+> El a răspuns: „Bine, voi face legământ cu tine, dar îţi cer un lucru: să nu-mi vezi faţa decât dacă-mi vei aduce mai întâi pe Mical, fata lui Saul, când vei veni la mine.” 
+a) Să-i fie ajutor în luptă.
+b) S-o aducă pe Mical.
+c) Să-i dea toată împărăția.
 
-ABC | v.2 | C | 2
-Întrebarea cu trei variante numărul 2?
-a) prima variantă
-b) a doua variantă
-c) a treia variantă
+ABC | 2 Sam. 3:15-16 | B | 2
+Iş-Boşet a trimis s-o ia pe Mical de la bărbatul ei. Ai cui fiu era? Până unde mers plăngând?
+> Iş-Boşet a trimis s-o ia de la bărbatul ei, Paltiel, fiul lui Laiş. Şi bărbatul ei a mers după ea plângând până la Bahurim. Atunci, Abner i-a zis: „Pleacă şi întoarce-te!” Şi el s-a întors. 
+a) Al lui Paltiel / la Izreel.
+b) Al lui Laiș / la Bahurim.
+c) Al lui Chiș / la Hebron.
 
-ABC | v.3 | B | 3
-Întrebarea cu trei variante numărul 3?
-a) prima variantă
-b) a doua variantă
-c) a treia variantă
+ABC | 2 Sam. 3:20 | B | 3
+Cu câți oameni a ajuns Abner la David, în Hebron?
+> A ajuns la David, în Hebron, însoţit de douăzeci de oameni, şi David a dat un ospăţ în cinstea lui Abner şi a celor care erau cu el. 
+a) cu o sută
+b) cu douăzeci
+c) cu doisprezece
 
-ABC | v.4 | A | 4
-Întrebarea cu trei variante numărul 4?
-a) prima variantă
-b) a doua variantă
-c) a treia variantă
+ABC | 2 Sam. 3:24-26 | A | 4
+Cum a reacționat Ioab la legământul și întălnirea lui David cu Abner?
+> Ioab s-a dus la împărat şi a zis: „Ce ai făcut? Abner a venit la tine. Pentru ce i-ai dat drumul şi l-ai lăsat să plece? Tu cunoşti pe Abner, fiul lui Ner! A venit să te înşele, ca să-ţi pândească paşii şi să ştie tot ce faci.” Şi Ioab, după ce a plecat de la David, a trimis pe urmele lui Abner nişte soli care l-au adus înapoi de la fântâna fără apă Sira: David nu ştia nimic. 
+a) S-a mâniat.
+b) A părăsit armata lui David.
+c) A alergat îndată după Abner.
 
-ABC | v.5 | C | 5
-Întrebarea cu trei variante numărul 5?
-a) prima variantă
-b) a doua variantă
-c) a treia variantă
+ABC | 2 Sam. 3:26-27,30 | C | 5
+Când a omorât Ioab și fratele său Abișai pe Abner?
+> Şi Ioab, după ce a plecat de la David, a trimis pe urmele lui Abner nişte soli care l-au adus înapoi de la fântâna fără apă Sira: David nu ştia nimic. Când s-a întors Abner la Hebron, Ioab l-a tras deoparte în mijlocul porţii ca să-i vorbească în taină şi l-a lovit acolo în pântece şi l-a omorât, ca să răzbune moartea fratelui său Asael. Astfel, Ioab şi fratele său Abişai au omorât pe Abner pentru că omorâse pe fratele lor Asael în lupta de la Gabaon
+a) Pe drum către cetate.
+b) La fântăna fără apă Sira.
+c) Când Abner era la Hebron.
 
-ABC | v.6 | B | 6
-Întrebarea cu trei variante numărul 6?
-a) prima variantă
-b) a doua variantă
-c) a treia variantă
+ABC | 2 Sam. 3:30 | A | 6
+De ce a omorât Ioab pe Abner?
+> Astfel, Ioab şi fratele său Abişai au omorât pe Abner pentru că omorâse pe fratele lor Asael în lupta de la Gabaon.
+a) Pentru moartea lui Asael.
+b) Pentru a slăbi casa lui Saul.
+c) Pentru a apăra pe David.
 
-ABC | v.7 | A | 7
-Întrebarea cu trei variante numărul 7?
-a) prima variantă
-b) a doua variantă
-c) a treia variantă
+ABC | 2 Sam. 3:32 | B | 7
+Au îngropat pe Abner la _______. Împăratul a ridicat glasul şi a plâns la mormântul lui Abner, şi tot poporul plângea.
+> Au îngropat pe Abner la Hebron. Împăratul a ridicat glasul şi a plâns la mormântul lui Abner, şi tot poporul plângea.
+a) Rama.
+b) Hebron.
+c) Gabaon.
 
-ABC | v.8 | C | 8
-Întrebarea cu trei variante numărul 8?
-a) prima variantă
-b) a doua variantă
-c) a treia variantă
+ABC | 2 Sam. 3:36-37 | C | 8
+Ce a înțeles poporul după comportamentul lui David?
+> Lucrul acesta a fost cunoscut şi plăcut la tot poporul; toţi au găsit că era bine ce făcuse împăratul. Tot poporul şi tot Israelul au înţeles în ziua aceea că Abner, fiul lui Ner, nu fusese ucis din porunca împăratului. 
+a) Că iubea mult pe Abner.
+b) Că o mare căpetenie a căzut în Israel.
+c) Că Abner nu a fost ucis din porunca lui.
 
-ABC | v.9 | B | 9
-Întrebarea cu trei variante numărul 9?
-a) prima variantă
-b) a doua variantă
-c) a treia variantă
+ABC | 2 Sam. 3:39 | A | 9
+Cine era prea puternic pentru David?
+> Eu sunt încă slab, măcar că am primit ungerea împărătească, şi oamenii aceştia, fiii Ţeruiei, sunt prea puternici pentru mine. Domnul să răsplătească după răutatea lui celui ce a făcut răul!” 
+a) Fiii Țeruiei.
+b) Armata lui Ioab.
+c) Împărăția Acalonului.
 
-ABC | v.10 | A | 10
-Întrebarea cu trei variante numărul 10?
-a) prima variantă
-b) a doua variantă
-c) a treia variantă
+ABC | 2 Sam. 3:39 | B | 10
+Domnul să __________ după răutatea lui celui ce ________!”
+> Eu sunt încă slab, măcar că am primit ungerea împărătească, şi oamenii aceştia, fiii Ţeruiei, sunt prea puternici pentru mine. Domnul să răsplătească după răutatea lui celui ce a făcut răul!”
+a) răzbune / a bătut pe Abner!
+b) răsplătească / a făcut răul!
+c) răsplătească / a ucis pe Abner!
+
+
 
 # Sub III - Asociere
 
-ASOC | v.1-5 | BDAEC | 1
+ASOC | 2 Samuel 5 | BDAEC | 1
 Asociați personajul cu fapta lui.
-1) Saul
-2) David
-3) Femeia din En-Dor
-4) Achiș
-5) Samuel
-A) a chemat un mort
-> verset pentru a
-B) a mers la femeie noaptea
-> verset pentru b
-C) a fost chemat din moarte
-> verset pentru c
-D) a fugit la filisteni
-> verset pentru d
-E) a fost fericit
-> verset pentru e
+1) Împărat
+2) Iuda
+3) Ierusalim
+4) Baal-Perațim
+5) Orbul și șchiopul
+A) 33 ani
+> La Hebron, a domnit peste Iuda şapte ani şi şase luni şi, la Ierusalim, a domnit *treizeci şi trei de ani peste tot Israelul* şi Iuda. 
+B) Casa Domnului
+> 5:8 David zisese în ziua aceea: „Oricine va bate pe iebusiţi să arunce în canal pe şchiopii şi pe orbii aceia care sunt vrăjmaşii lui David.” De aceea se zice: „Orbul şi şchiopul să nu intre în Casa Domnului.” 
+C) Şesul rupturii
+> 5:20 David a venit la Baal-Peraţim, unde i-a bătut. Apoi a zis: „Domnul a risipit pe vrăjmaşii mei dinaintea mea, ca nişte ape care se rup.” De aceea s-a dat locului aceluia numele Baal-Peraţim (Şesul rupturii).
+D) David
+> 5:3 Astfel, toţi bătrânii lui Israel au venit la împărat, în Hebron, şi împăratul David a făcut legământ cu ei la Hebron, înaintea Domnului. Şi au uns pe David împărat peste Israel. 
+E) 7 ani și 6 luni.
+> La Hebron, a domnit peste Iuda şapte ani şi şase luni şi, la Ierusalim, a domnit *treizeci şi trei de ani peste tot Israelul* şi Iuda. 
 
 # Sub IV - Alegere multiplă
 
-MULTI | v.1 | a,c | 1
-Care dintre variante sunt corecte la întrebarea 1? (mai multe răspunsuri)
-a) prima
-b) a doua
-c) a treia
+MULTI | 2 Samuel 5:1-2 | a,b,c | 1
+Ce au spus lui David toate semințiile lui Israel când au venit la David, în Hebron?
+a) „Iată că noi suntem os din oasele tale”
+b) „carne din carnea ta”
+c) „tu povăţuiai şi strângeai pe Israel”
 
-MULTI | v.2 | b | 2
-Care dintre variante sunt corecte la întrebarea 2? (mai multe răspunsuri)
-a) prima
-b) a doua
-c) a treia
+MULTI | 2 Samuel 5:17 | a,b | 2
+Filistenii:
+a) au aflat de împărăția lui David 
+b) s-au suit toţi să-l caute
+c) nu s-au mai apropiat de Israel
 
-MULTI | v.3 | a,b,c | 3
-Care dintre variante sunt corecte la întrebarea 3? (mai multe răspunsuri)
-a) prima
-b) a doua
-c) a treia
+MULTI | 2 Samuel 5:24 | a,b | 3
+Ce trebuia să facă David după semnul pus de Dumnezeu?(vuietul de pași)
+a) Să se grăbească
+b) Să fugă
+c) Să bată oștirea Filistenilor.
+
