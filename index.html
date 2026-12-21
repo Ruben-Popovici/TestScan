@@ -1002,11 +1002,11 @@ function renderClass(){
 let shOpen=false;
 function shareOptHtml(){
   const T=activeTest(),ns=st.settings.noShare;
-  const kids=ns.length?st.people.map((p,i)=>({i:i+1,p})).filter(x=>x.p.name&&ns.includes(x.p.group)&&(!T||T.results.some(r=>r.idx===x.i))):[];
+  const kids=ns.length?st.people.map((p,i)=>({i:i+1,p})).filter(x=>x.p.name&&ns.includes(x.p.group)):[];
   return `<details id="shopt" ${shOpen?'open':''} style="margin-top:8px"><summary class="mut">Ce grupe se trimit în mesaj${ns.length?' · excluse: '+esc(ns.join(', ')):''}</summary>
     <div class="mut" style="margin:6px 0">Atinge o grupă ca să nu mai apară în mesajul copiat.</div>
     <div class="row" style="flex-wrap:wrap">${GROUPS.map(g=>`<button class="chip ${ns.includes(g)?'on':''}" data-ng="${esc(g)}">${esc(g)}${ns.includes(g)?' ✕':''}</button>`).join('')}</div>
-    ${kids.length?`<div class="mut" style="margin:8px 0 2px">Copii din grupele excluse care au rezultat la acest test — bifează cei care se trimit totuși:</div>${kids.map(x=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" data-nc="${x.i}" ${T&&(T.send||[]).includes(x.i)?'checked':''}><span>${esc(x.p.name)} <span class="mut">${esc(x.p.group)}</span></span></label>`).join('')}`:''}
+    ${kids.length?`<div class="mut" style="margin:8px 0 2px">Copii din grupele excluse (cu rezultat sau absenți) — bifează cei care se trimit totuși:</div>${kids.map(x=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" data-nc="${x.i}" ${T&&(T.send||[]).includes(x.i)?'checked':''}><span>${esc(x.p.name)} <span class="mut">${esc(x.p.group)}${T&&T.results.some(r=>r.idx===x.i)?'':' · absent'}</span></span></label>`).join('')}`:''}
   </details>`;
 }
 function wireShareOpt(){
