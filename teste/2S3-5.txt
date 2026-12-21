@@ -115,7 +115,7 @@ c) răsplătească / a ucis pe Abner!
 
 # Sub III - Asociere
 
-ASOC | 2 Samuel 5 | BDAEC | 1
+ASOC | 2 Samuel 5 | DEACB | 1
 Asociați personajul cu fapta lui.
 1) Împărat
 2) Iuda
