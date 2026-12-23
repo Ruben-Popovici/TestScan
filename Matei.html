@@ -19,7 +19,6 @@ h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:400;text
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;z-index:2}
 button{font:inherit;cursor:pointer}
 .row button{min-height:44px;padding:4px 16px;border:0;border-radius:22px;background:#fff;color:var(--ink)}
-.row button[aria-pressed=true]{background:var(--gold)}
 #stats{margin:0;padding:9px 16px;border-radius:22px;background:var(--deep);font-variant-numeric:tabular-nums}
 .row .main{background:var(--gold)}
 button:focus-visible{outline:4px solid var(--gold);outline-offset:2px;z-index:4}
@@ -71,12 +70,12 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:2px;z-index:4}
   <div class="row">
     <p id="stats"></p>
     <button id="new" class="main">Mezclar</button>
-    <button class="sound" id="sound" aria-pressed="true">Música: sí</button>
+    <button class="sound main" id="sound">Música: sí</button>
   </div>
 </main>
 <div id="show" hidden>
   <canvas id="slides" role="img" aria-label="Pase de fotos"></canvas>
-  <div class="row"><button class="sound" id="sound2" aria-pressed="true">Música: sí</button><button id="skip">Saltar fotos</button></div>
+  <div class="row"><button class="sound main" id="sound2">Música: sí</button><button id="skip">Saltar fotos</button></div>
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <script>
@@ -90,7 +89,7 @@ root.style.setProperty('--img',`url("${IMG}")`);
 
 /* ---------- Estado ---------- */
 // order[casilla] = pieza. La pieza 16 es el hueco: la última casilla queda vacía.
-let order=[], moves=0, secs=0, won=false, music=true, timers=[];
+let order=[], moves=0, secs=0, won=false, timers=[];
 
 const tiles=[...Array(N*N).keys()].map(p=>{
   const el=document.createElement('button');
@@ -210,14 +209,26 @@ function song(score,chords,beat,level){
 const player=new Audio(), bytes=u=>Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt());
 const TRACKS={ calm:song(VERSE+'|'+CHORUS,V+K,.32,.4), party:song(CHORUS,K,.22,.95), voice:null };
 let track='';
-const play=()=>{ if(!document.hidden) player.play().catch(()=>{}); };
+const play=()=>{ if(document.hidden) return; if(ac) ac.resume(); player.play().catch(()=>{}); };
 function setTrack(t){
   if(t==='voice'&&!TRACKS.voice) TRACKS.voice=URL.createObjectURL(new Blob([bytes(VOICE)],{type:'audio/mpeg'}));
-  track=t; player.src=TRACKS[t]; player.loop=t==='calm'; player.muted=!music; play();
+  track=t; player.src=TRACKS[t]; player.loop=t==='calm'; play();
 }
-function setMusic(on){
-  music=on; player.muted=!on;
-  document.querySelectorAll('.sound').forEach(x=>{ x.setAttribute('aria-pressed',on); x.textContent='Música: '+(on?'sí':'no'); });
+// El botón de música no la apaga: cada toque la sube un poco más (hasta un tope, sin distorsionar)
+const TOPE=8;
+let nivel=0, ac=null, gain=null;
+function louder(){
+  if(nivel<TOPE) nivel++;
+  try{
+    if(!ac){
+      ac=new (window.AudioContext||window.webkitAudioContext)(); gain=ac.createGain();
+      const lim=ac.createDynamicsCompressor(); lim.threshold.value=-6; lim.knee.value=3; lim.ratio.value=20; lim.attack.value=.002; lim.release.value=.15;
+      ac.createMediaElementSource(player).connect(gain).connect(lim).connect(ac.destination);
+    }
+    ac.resume(); gain.gain.setTargetAtTime(1.22**nivel,ac.currentTime,.05);
+  }catch(e){}
+  document.querySelectorAll('.sound').forEach(x=>x.textContent='Música: '+'¡'.repeat(nivel)+'sí'+'!'.repeat(nivel));
+  if(!track) setTrack('calm'); else if(player.paused&&!player.ended) play();
 }
 player.onended=()=>{ if(track==='party') startShow(); else if(track==='voice') endShow(); };
 // Los navegadores no dejan sonar nada hasta que se toca la página: empieza con el primer toque.
@@ -302,7 +313,6 @@ function fiesta(){
 const plan=()=>later(()=>{ if(player.paused&&!document.hidden) startShow(); },16000);
 function win(){
   won=true; draw();
-  setMusic(true);      // al resolverlo la música suena siempre, aunque estuviera apagada
   const party=()=>{
     document.body.classList.add('won');
     $('title').textContent='¡Lo has conseguido!';
@@ -455,7 +465,7 @@ addEventListener('keydown',e=>{ if(showing&&e.key==='Escape') endShow(); });
 
 /* ---------- Botones ---------- */
 $('new').onclick=()=>start();
-for(const b of document.querySelectorAll('.sound')) b.onclick=()=>setMusic(!music);
+for(const b of document.querySelectorAll('.sound')) b.onclick=louder;
 
 /* ---------- Recuperar partida ---------- */
 let old=null; try{ old=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
