@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Alege-ți emoji-ul</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--ink:#14171f;--mut:#6b7280;--pri:#2563eb;--line:#e5e7eb}
+*{box-sizing:border-box;touch-action:manipulation}
+body{margin:0;font:17px/1.4 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:16px 14px 110px}
+h1{font-size:26px;margin:4px 0 12px;text-align:center}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0;border:1px solid var(--line)}
+input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.grid button{font-size:32px;line-height:1;padding:10px 0;border-radius:14px;border:2px solid transparent;background:var(--bg)}
+.grid button.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 18%,var(--card))}
+.mut{color:var(--mut);font-size:14px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center}
+#pick{font-size:40px;width:56px;text-align:center}
+#go{flex:1;border:0;border-radius:14px;background:var(--pri);color:#fff;font:inherit;font-weight:700;font-size:18px;padding:14px;text-align:center;text-decoration:none}
+#go.off{opacity:.4;pointer-events:none}
+.cat{grid-column:1/-1;font-weight:700;font-size:15px;margin-top:10px;color:var(--mut)}
+.grid button:disabled{opacity:.18;filter:grayscale(1)}
+#err{color:#dc2626;font-size:15px;margin-top:8px;display:none}
+#done{display:none;text-align:center}
+</style></head><body>
+<h1>Alege-ți emoji-ul 🎉</h1>
+<div id="main">
+ <div class="card"><label class="mut">Numele tău (nume și prenume)</label><input id="nm" autocomplete="off" placeholder="ex. Ana Popescu"><div id="err"></div></div>
+ <div class="card"><b>Atinge emoji-ul pe care îl vrei</b><div class="mut" id="hint">Emoji-urile deja luate de alți copii sunt gri și nu pot fi alese.</div><div class="grid" id="grid"></div></div>
+</div>
+<div id="done" class="card"><div style="font-size:60px" id="dmoji"></div><b>Gata, ai trimis!</b><p class="mut" id="dtxt">Alegerea ta a fost salvată. Poți închide pagina.</p></div>
+<div id="bar"><div id="pick">❔</div><a id="go" class="off" href="#">Trimite</a></div>
+<script>
+// Adresa bazei de date (Google Apps Script, vezi emoji-baza.txt). Dacă rămâne goală, mesajul se copiază și copilul îl lipește singur în WhatsApp.
+const DB_URL = "https://script.google.com/macros/s/AKfycbx0as2T6l9gjnWBbjzJeRFyZ5o9vLFGUJob2zJsffW2qCS85GqsQZApNbm_hEGmSpbJ/exec";
+const TEACHER_PHONE = "";
+const EMOC = [["Animale", "🐱 🐶 🐰 🐎 🦄 🐬 🐙 🐳 🦀 🐠 🐝 🐞 🦋 🦜 🦚 🦢"], ["Fețe și personaje", "😀 😎 🥳 🤠 😇 🤖 😺 🤩 🦸 🧚 👸"], ["Flori și natură", "🌸 🌹 🌷 🌼 🌺 💐 🏵️ 🌻 🍀 🌱 🌿 ☘️ 🍁 🍂 🌵 🌴 🌲 🌳"], ["Soare și lumină", "☀️ 🌞 🌤️ ⛅ 🌙 🌝 🌛 🌟 💫 ⭐ ⚡ 🔥 ☄️ 🌈 ✨ 💡 🕯️ 🎆 🎇 🏮"], ["Fructe și mâncare", "🍎 🍓 🍉 🍇 🍊 🍋 🍍 🥝 🍐 🥭 🥥 🍏 🥜 🍞 🥐 🥨 🧀 🍳 🥞 🍔 🍟 🍕 🌮 🌯 🥪 🍝 🍜 🍣 🍙 🥟 🍗 🍖 🥓 🥯"], ["Dulciuri și băuturi", "🍦 🍧 🍨 🍩 🍪 🎂 🧁 🍰 🥧 🍮 🍫 🍬 🍭 🍡 🍢 🍿 ☕ 🍯 🥤"], ["Vehicule", "🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚚 🚛 🚐 🚜 🏍️ 🛵 🚲 🛴 🛹 🚂 🚃 🚡 ✈️ 🛩️ 🚁 🚀 🛸 ⛵ 🚢 🚤 🛶 🚧"], ["Sport și jocuri", "⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🏒 🎳 ⛳ 🥊 🥋 🏹 🎯 🏆 🎮 🕹️ 🧩 🎈 🧸"], ["Muzică", "🎸 🎻 🥁 🎺 🎹 🎷 🪕 🪘 🎤 📯 🎧 🎼 🎵 🎶"], ["Unelte și științe", "🔨 🔧 🪛 🪚 🪓 ⚒️ 🔩 🧰 ⛏️ 🧲 🔬 🔭 📐 ✏️ 🖌️ ✂️"], ["Haine și accesorii", "🎩 👑 👒 🧢 👓 🕶️ 🎒 👟 👠 👡 👢 🩰 🧤 🧣 👗 👜 👛 ⌚ 💍 💎 🎀 💄 ☂️ 📷 🔦 🧭 🔑 🔔 💖"]].map(([t,e])=>[t,e.split(' ')]);
+const EMO = EMOC.flatMap(c=>c[1]);
+const g=document.getElementById('grid'),nm=document.getElementById('nm'),go=document.getElementById('go'),pk=document.getElementById('pick'),err=document.getElementById('err');
+let sel='',busy=false,taken={};
+const btn={};
+EMOC.forEach(([title,L])=>{const h=document.createElement('div');h.className='cat';h.textContent=title;g.appendChild(h);L.forEach(e=>{const b=document.createElement('button');b.textContent=e;btn[e]=b;b.onclick=()=>{sel=e;pk.textContent=e;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));err.style.display='none';upd();};g.appendChild(b);});});
+const clean=s=>s.trim().replace(/\s+/g,' ').replace(/\|/g,' ');
+const nrm=s=>clean(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function showErr(t){err.textContent=t;err.style.display='block';}
+function paintTaken(){const me=nrm(nm.value);
+  EMO.forEach(e=>{const who=taken[e];btn[e].disabled=!!(who&&nrm(who)!==me);});
+  if(sel&&btn[sel].disabled){g.querySelectorAll('button.on').forEach(x=>x.classList.remove('on'));sel='';pk.textContent='❔';}}
+async function loadTaken(){if(!DB_URL)return;
+  try{const r=await fetch(DB_URL+(DB_URL.includes('?')?'&':'?')+'action=list&t='+Date.now());const d=await r.json();
+    taken={};(d.rows||[]).forEach(x=>{if(x.emoji)taken[x.emoji]=x.name;});paintTaken();}catch(x){}}
+function upd(){const ok=clean(nm.value).length>=3&&sel&&!busy;go.classList.toggle('off',!ok);paintTaken();}
+nm.oninput=upd;
+const finish=()=>{document.getElementById('dmoji').textContent=sel;document.getElementById('main').style.display='none';document.getElementById('done').style.display='block';go.parentElement.style.display='none';};
+go.onclick=async e=>{e.preventDefault();if(go.classList.contains('off'))return;
+  const name=clean(nm.value);
+  if(DB_URL){
+    busy=true;go.textContent='Se trimite…';upd();
+    try{
+      const r=await fetch(DB_URL,{method:'POST',body:JSON.stringify({name,emoji:sel})});
+      const d=await r.json();
+      if(d.ok){finish();return;}
+      if(d.error==='taken'){showErr('Emoji-ul acesta tocmai a fost luat de altcineva. Alege altul.');await loadTaken();}
+      else showErr('Nu s-a putut salva. Încearcă din nou.');
+    }catch(x){showErr('Nu s-a putut trimite. Verifică internetul și încearcă din nou.');}
+    busy=false;go.textContent='Trimite';upd();return;
+  }
+  const t='Salut! Emoji-ul meu:\nEM|'+name+'|'+sel;
+  if(TEACHER_PHONE){location.href='https://wa.me/'+TEACHER_PHONE+'?text='+encodeURIComponent(t);return;}
+  try{navigator.clipboard.writeText(t);}catch(x){}
+  finish();document.getElementById('dtxt').textContent='Mesajul a fost copiat. Lipește-l în WhatsApp și trimite-l.';
+};
+loadTaken();
+</script></body></html>
