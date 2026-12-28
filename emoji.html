@@ -20,21 +20,23 @@ input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;bor
 #go.off{opacity:.45}
 .cat{grid-column:1/-1;font-weight:700;font-size:15px;margin-top:10px;color:var(--mut)}
 .grid button{position:relative}
-.grid button:disabled{background:#fee2e2;border-color:#fca5a5;opacity:1;color:#000;-webkit-text-fill-color:#000}
-.grid button:disabled::after{content:'✕';position:absolute;top:1px;right:5px;font-size:15px;font-weight:800;color:#dc2626;-webkit-text-fill-color:#dc2626}
+.grid button.taken{background:#fee2e2;border-color:#fca5a5}
+.grid button.taken::after{content:'✕';position:absolute;top:1px;right:5px;font-size:15px;font-weight:800;color:#dc2626;-webkit-text-fill-color:#dc2626}
 #sug{margin-top:8px}
 #sug button{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;font:inherit;font-size:18px;padding:12px;margin-bottom:6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #sug button.new{border-style:dashed;color:var(--pri)}
 #sug .had{font-size:22px}
+#toast{position:fixed;left:14px;right:14px;bottom:86px;background:#111827;color:#fff;border-radius:14px;padding:12px 14px;font-size:16px;display:none;z-index:5;text-align:center}
 #err{color:#dc2626;font-size:15px;margin-top:8px;display:none}
 #done{display:none;text-align:center}
 </style></head><body>
 <h1>Alege-ți emoji-ul 🎉</h1>
 <div id="main">
  <div class="card"><label class="mut">Numele tău</label><input id="nm" autocomplete="off" autocapitalize="words" placeholder="Începe să scrii numele tău…"><div id="sug"></div><div id="err"></div></div>
- <div class="card"><b>Atinge emoji-ul pe care îl vrei</b><div class="mut" id="hint">Emoji-urile deja luate de alți copii au fundal roșu și ✕ și nu pot fi alese.</div><div class="grid" id="grid"></div></div>
+ <div class="card"><b>Atinge emoji-ul pe care îl vrei</b><div class="mut" id="hint">Emoji-urile deja luate de alți copii au fundal roșu și ✕. Atinge-le ca să vezi cine le-a luat.</div><div class="grid" id="grid"></div></div>
 </div>
 <div id="done" class="card"><div style="font-size:60px" id="dmoji"></div><b>Gata, ai trimis!</b><p class="mut" id="dtxt">Alegerea ta a fost salvată. Poți închide pagina.</p></div>
+<div id="toast"></div>
 <div id="bar"><div id="pick">❔</div><div id="pname"></div><a id="go" class="off" href="#">Trimite</a></div>
 <script>
 // Adresa bazei de date (Google Apps Script, vezi emoji-baza.txt). Dacă rămâne goală, mesajul se copiază și copilul îl lipește singur în WhatsApp.
@@ -47,14 +49,15 @@ const ENAME = {"🐱": "pisică", "🐶": "câine", "🐰": "iepure", "🐎": "c
 const g=document.getElementById('grid'),nm=document.getElementById('nm'),go=document.getElementById('go'),pk=document.getElementById('pick'),pn=document.getElementById('pname'),err=document.getElementById('err');
 let sel='',busy=false,taken={};
 const btn={};
-EMOC.forEach(([title,L])=>{const h=document.createElement('div');h.className='cat';h.textContent=title;g.appendChild(h);L.forEach(e=>{const b=document.createElement('button');b.textContent=e;btn[e]=b;b.onclick=()=>{sel=e;pk.textContent=e;pn.textContent=ENAME[e]||'';g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));err.style.display='none';upd();};g.appendChild(b);});});
+EMOC.forEach(([title,L])=>{const h=document.createElement('div');h.className='cat';h.textContent=title;g.appendChild(h);L.forEach(e=>{const b=document.createElement('button');b.textContent=e;btn[e]=b;b.onclick=()=>{if(b.classList.contains('taken')){say(e+' '+(ENAME[e]||'')+' este luat de '+taken[e]+'. Alege alt emoji.');return;}sel=e;pk.textContent=e;pn.textContent=ENAME[e]||'';g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));err.style.display='none';upd();};g.appendChild(b);});});
 const clean=s=>s.trim().replace(/\s+/g,' ').replace(/\|/g,' ');
 const nrm=s=>clean(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function needName(){showErr('Scrie și numele tău, ca să știm cine ești. Apoi apasă „Trimite”.');nm.scrollIntoView({behavior:'smooth',block:'center'});nm.focus();}
+let tt;function say(m){const x=document.getElementById('toast');x.textContent=m;x.style.display='block';clearTimeout(tt);tt=setTimeout(()=>x.style.display='none',3500);}
 function showErr(t){err.textContent=t;err.style.display='block';}
 function paintTaken(){const me=nrm(nm.value);
-  EMO.forEach(e=>{const who=taken[e];btn[e].disabled=!!(who&&nrm(who)!==me);});
-  if(sel&&btn[sel].disabled){g.querySelectorAll('button.on').forEach(x=>x.classList.remove('on'));sel='';pk.textContent='❔';pn.textContent='';}}
+  EMO.forEach(e=>{const who=taken[e];btn[e].classList.toggle('taken',!!(who&&nrm(who)!==me));});
+  if(sel&&btn[sel].classList.contains('taken')){g.querySelectorAll('button.on').forEach(x=>x.classList.remove('on'));sel='';pk.textContent='❔';pn.textContent='';}}
 async function loadTaken(){if(!DB_URL)return;
   try{const r=await fetch(DB_URL+(DB_URL.includes('?')?'&':'?')+'action=list&t='+Date.now());const d=await r.json();
     taken={};(d.rows||[]).forEach(x=>{if(x.emoji)taken[x.emoji]=x.name;});paintTaken();}catch(x){}}
