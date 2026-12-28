@@ -20,12 +20,22 @@ input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;bor
 #go.off{opacity:.45}
 .cat{grid-column:1/-1;font-weight:700;font-size:15px;margin-top:10px;color:var(--mut)}
 .grid button{position:relative}
-.grid button.taken{background:#fee2e2;border-color:#fca5a5}
-.grid button.taken::after{content:'✕';position:absolute;top:1px;right:5px;font-size:15px;font-weight:800;color:#dc2626;-webkit-text-fill-color:#dc2626}
+.grid button.taken{background:transparent;border-color:transparent;opacity:.5}
+.grid button.taken::after{content:'✕';position:absolute;top:1px;right:5px;font-size:15px;font-weight:800;color:#111;-webkit-text-fill-color:#111}
 #sug{margin-top:8px}
 #sug button{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;font:inherit;font-size:18px;padding:12px;margin-bottom:6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #sug button.new{border-style:dashed;color:var(--pri)}
 #sug .had{font-size:22px}
+#adm{border:0;background:none;color:var(--mut);font:inherit;font-size:14px;padding:8px}
+#admbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9;overflow:auto}
+#admin{background:var(--card);margin:20px 12px;border-radius:16px;padding:14px;max-width:560px;margin-left:auto;margin-right:auto}
+#admx{border:0;background:var(--bg);border-radius:10px;font-size:18px;padding:6px 12px;color:var(--ink)}
+#admin table{width:100%;border-collapse:collapse;margin-top:8px}
+#admin td{padding:7px 4px;border-top:1px solid var(--line);font-size:16px;vertical-align:middle}
+#admin td.e{font-size:26px;width:44px;text-align:center}
+#admin .no td{color:var(--mut)}
+#admin .abtn{font:inherit;font-weight:700;border:0;border-radius:12px;background:var(--pri);color:#fff;padding:10px 14px;margin:6px 6px 0 0}
+#admin .abtn.s{background:var(--bg);color:var(--ink)}
 #toast{position:fixed;left:14px;right:14px;bottom:86px;background:#111827;color:#fff;border-radius:14px;padding:12px 14px;font-size:16px;display:none;z-index:5;text-align:center}
 #err{color:#dc2626;font-size:15px;margin-top:8px;display:none}
 #done{display:none;text-align:center}
@@ -33,9 +43,11 @@ input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;bor
 <h1>Alege-ți emoji-ul 🎉</h1>
 <div id="main">
  <div class="card"><label class="mut">Numele tău</label><input id="nm" autocomplete="off" autocapitalize="words" placeholder="Începe să scrii numele tău…"><div id="sug"></div><div id="err"></div></div>
- <div class="card"><b>Atinge emoji-ul pe care îl vrei</b><div class="mut" id="hint">Emoji-urile deja luate de alți copii au fundal roșu și ✕. Atinge-le ca să vezi cine le-a luat.</div><div class="grid" id="grid"></div></div>
+ <div class="card"><b>Atinge emoji-ul pe care îl vrei</b><div class="mut" id="hint">Emoji-urile deja luate de alți copii au ✕ și sunt estompate. Atinge-le ca să vezi cine le-a luat.</div><div class="grid" id="grid"></div></div>
 </div>
 <div id="done" class="card"><div style="font-size:60px" id="dmoji"></div><b>Gata, ai trimis!</b><p class="mut" id="dtxt">Alegerea ta a fost salvată. Poți închide pagina.</p></div>
+<div style="text-align:right;margin-top:14px"><button id="adm" type="button">⚙️ Admin</button></div>
+<div id="admbox"><div id="admin"><div style="display:flex;align-items:center;margin-bottom:8px"><b style="flex:1;font-size:20px">Admin</b><button id="admx" type="button">✕</button></div><div id="admbody"></div></div></div>
 <div id="toast"></div>
 <div id="bar"><div id="pick">❔</div><div id="pname"></div><a id="go" class="off" href="#">Trimite</a></div>
 <script>
@@ -100,4 +112,39 @@ go.onclick=async e=>{e.preventDefault();
   finish();document.getElementById('dtxt').textContent='Mesajul a fost copiat. Lipește-l în WhatsApp și trimite-l.';
 };
 loadTaken();
+// ---- Admin ----
+const ADMIN_CODE='260609';
+const ab=document.getElementById('admbox'),abody=document.getElementById('admbody');
+function admOpen(){ab.style.display='block';document.body.style.overflow='hidden';
+  let ok=false;try{ok=sessionStorage.getItem('emo_adm')==='1';}catch(x){}
+  ok?admData():admLogin();}
+function admClose(){ab.style.display='none';document.body.style.overflow='';}
+document.getElementById('adm').onclick=admOpen;document.getElementById('admx').onclick=admClose;
+function admLogin(){abody.innerHTML='<div class="mut">Scrie codul de admin.</div><input id="acode" type="password" inputmode="numeric" autocomplete="off" placeholder="Cod" style="margin-top:8px"><div id="aerr" style="color:#dc2626;margin-top:6px"></div><button class="abtn" id="aok" type="button">Intră</button>';
+  const go=()=>{if(document.getElementById('acode').value.trim()===ADMIN_CODE){try{sessionStorage.setItem('emo_adm','1');}catch(x){}admData();}else document.getElementById('aerr').textContent='Cod greșit.';};
+  document.getElementById('aok').onclick=go;document.getElementById('acode').onkeydown=e=>{if(e.key==='Enter')go();};}
+async function admData(){
+  if(!DB_URL){abody.innerHTML='<div>Baza de date nu e setată (DB_URL e gol în fișier), deci nu am de unde să citesc alegerile.</div>';return;}
+  abody.innerHTML='<div class="mut">Se încarcă…</div>';
+  let rows;try{const r=await fetch(DB_URL+(DB_URL.includes('?')?'&':'?')+'action=list&t='+Date.now());rows=(await r.json()).rows||[];}
+  catch(x){abody.innerHTML='<div style="color:#dc2626">Nu m-am putut conecta la baza de date.</div><button class="abtn" id="aretry" type="button">Încearcă din nou</button>';document.getElementById('aretry').onclick=admData;return;}
+  const by={};rows.forEach(r=>{if(r.name&&r.emoji)by[nrm(r.name)]=r;});
+  const listed=NAMES.map(n=>({n,r:by[nrm(n)]}));
+  const extra=rows.filter(r=>r.name&&r.emoji&&!NAMES.some(n=>nrm(n)===nrm(r.name)));
+  const done=listed.filter(x=>x.r).length;
+  const all=[...listed.map(x=>({n:x.n,e:x.r&&x.r.emoji,note:''})),...extra.map(r=>({n:r.name,e:r.emoji,note:' (nu e în listă)'}))];
+  all.sort((a,b)=>(a.e?1:0)-(b.e?1:0)||a.n.localeCompare(b.n,'ro'));
+  abody.innerHTML='';
+  const sm=document.createElement('div');sm.innerHTML='<b></b> din '+NAMES.length+' din listă au ales.'+(extra.length?' Plus '+extra.length+' din afara listei.':'');sm.firstChild.textContent=done;abody.appendChild(sm);
+  const tb=document.createElement('table');
+  all.forEach(x=>{const tr=document.createElement('tr');if(!x.e)tr.className='no';
+    const a=document.createElement('td');a.textContent=x.n+x.note;
+    const b=document.createElement('td');b.className='e';b.textContent=x.e||'—';
+    const c=document.createElement('td');c.textContent=x.e?(ENAME[x.e]||''):'nu a ales încă';c.style.fontSize='14px';c.style.color='var(--mut)';
+    tr.append(b,a,c);tb.appendChild(tr);});
+  abody.appendChild(tb);
+  const bt=(txt,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='abtn '+(cls||'');b.textContent=txt;b.onclick=fn;abody.appendChild(b);return b;};
+  bt('Reîncarcă',admData);
+  bt('Copiază lista',e=>{const L=all.filter(x=>x.e).map(x=>'EM|'+x.n+'|'+x.e).join('\n');try{navigator.clipboard.writeText(L).then(()=>{e.target.textContent='Copiat ✓';}).catch(()=>{e.target.textContent='Nu s-a putut copia';});}catch(x){e.target.textContent='Nu s-a putut copia';}},'s');
+}
 </script></body></html>
