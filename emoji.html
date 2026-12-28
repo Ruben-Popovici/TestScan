@@ -16,16 +16,22 @@ input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;bor
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center}
 #pick{font-size:40px;width:56px;text-align:center}
 #go{flex:1;border:0;border-radius:14px;background:var(--pri);color:#fff;font:inherit;font-weight:700;font-size:18px;padding:14px;text-align:center;text-decoration:none}
-#go.off{opacity:.4;pointer-events:none}
+#go.off{opacity:.45}
 .cat{grid-column:1/-1;font-weight:700;font-size:15px;margin-top:10px;color:var(--mut)}
-.grid button:disabled{opacity:.18;filter:grayscale(1)}
+.grid button{position:relative}
+.grid button:disabled{background:#fee2e2;border-color:#fca5a5;opacity:1;color:#000;-webkit-text-fill-color:#000}
+.grid button:disabled::after{content:'✕';position:absolute;top:1px;right:5px;font-size:15px;font-weight:800;color:#dc2626;-webkit-text-fill-color:#dc2626}
+#sug{margin-top:8px}
+#sug button{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;font:inherit;font-size:18px;padding:12px;margin-bottom:6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#sug button.new{border-style:dashed;color:var(--pri)}
+#sug .had{font-size:22px}
 #err{color:#dc2626;font-size:15px;margin-top:8px;display:none}
 #done{display:none;text-align:center}
 </style></head><body>
 <h1>Alege-ți emoji-ul 🎉</h1>
 <div id="main">
- <div class="card"><label class="mut">Numele tău (nume și prenume)</label><input id="nm" autocomplete="off" placeholder="ex. Ana Popescu"><div id="err"></div></div>
- <div class="card"><b>Atinge emoji-ul pe care îl vrei</b><div class="mut" id="hint">Emoji-urile deja luate de alți copii sunt gri și nu pot fi alese.</div><div class="grid" id="grid"></div></div>
+ <div class="card"><label class="mut">Numele tău</label><input id="nm" autocomplete="off" autocapitalize="words" placeholder="Începe să scrii numele tău…"><div id="sug"></div><div id="err"></div></div>
+ <div class="card"><b>Atinge emoji-ul pe care îl vrei</b><div class="mut" id="hint">Emoji-urile deja luate de alți copii au fundal roșu și ✕ și nu pot fi alese.</div><div class="grid" id="grid"></div></div>
 </div>
 <div id="done" class="card"><div style="font-size:60px" id="dmoji"></div><b>Gata, ai trimis!</b><p class="mut" id="dtxt">Alegerea ta a fost salvată. Poți închide pagina.</p></div>
 <div id="bar"><div id="pick">❔</div><a id="go" class="off" href="#">Trimite</a></div>
@@ -33,6 +39,7 @@ input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;bor
 // Adresa bazei de date (Google Apps Script, vezi emoji-baza.txt). Dacă rămâne goală, mesajul se copiază și copilul îl lipește singur în WhatsApp.
 const DB_URL = "https://script.google.com/macros/s/AKfycbx0as2T6l9gjnWBbjzJeRFyZ5o9vLFGUJob2zJsffW2qCS85GqsQZApNbm_hEGmSpbJ/exec";
 const TEACHER_PHONE = "";
+const NAMES = ["Popovici Ruben", "Blaj Elias", "Blaj Ethan", "Blaj Natalia", "Bodea Matia", "Bodea Daniel", "Bodea Cristian", "Sinca Melissa", "Godja Ruth", "Godja Timotei", "Crișan Angelo", "Crișan Matteo", "Crișan Gabriela", "Crișan Miriam", "Bodea Filippo", "Bodea Alessia", "Arghira Timeea", "Arghira Elias", "Arghira Lucas", "Arghira Levi", "Miculaiciuc Timeea", "Miculaiciuc Maya", "Miculaiciuc Sara", "Ciorei Emanuel", "Dzitac Antonia", "Suldac Adriana", "Ciorei Daniel", "Festo Stefania", "Sinca Daniela", "Draghicescu Sorina"]; // lista copiilor; poți adăuga sau șterge nume aici
 const EMOC = [["Animale", "🐱 🐶 🐰 🐎 🐬 🐙 🐳 🦀 🐠 🐝 🐞 🦋 🦜 🦚 🦢"], ["Animale puternice", "🦁 🐯 🐆 🐺 🦊 🐻 🐼 🦅 🦈 🦏 🐘 🦓"], ["Fețe și personaje", "😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂 🙃 😉 😋 🤗 🤔 😏 😌 😳 🤭 🥺 😬 😎 🥳 🤠 😇 🤖 😺 🤩 👸 🤴"], ["Flori și natură", "🌸 🌹 🌷 🌼 🌺 💐 🏵️ 🌻 🍀 🌱 🌿 ☘️ 🍁 🍂 🌵 🌴 🌲 🌳"], ["Soare și lumină", "☀️ 🌞 🌤️ ⛅ 🌙 🌝 🌛 🌟 💫 ⭐ ⚡ 🔥 ☄️ 🌈 ✨ 💡 🕯️ 🎆 🎇 🏮"], ["Fructe și mâncare", "🍎 🍓 🍉 🍇 🍊 🍋 🍍 🥝 🍐 🥭 🥥 🍏 🥜 🍞 🥐 🥨 🧀 🍳 🥞 🍔 🍟 🍕 🌮 🌯 🥪 🍝 🍜 🍣 🍙 🥟 🍗 🍖 🥓 🥯"], ["Dulciuri și băuturi", "🍦 🍧 🍨 🍩 🍪 🎂 🧁 🍰 🥧 🍮 🍫 🍬 🍭 🍡 🍢 🍿 ☕ 🍯 🥤"], ["Vehicule", "🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚚 🚛 🚐 🚜 🏍️ 🛵 🚲 🛴 🛹 🚂 🚃 🚡 ✈️ 🛩️ 🚁 🚀 🛸 ⛵ 🚢 🚤 🛶 🚧"], ["Sport și jocuri", "⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🏒 🎳 ⛳ 🥊 🥋 🏹 🎯 🏆 🎮 🕹️ 🧩 🎈 🧸"], ["Muzică", "🎸 🎻 🥁 🎺 🎹 🎷 🪕 🪘 🎤 📯 🎧 🎼 🎵 🎶"], ["Unelte și științe", "🔨 🔧 🪛 🪚 🪓 ⚒️ 🔩 🧰 ⛏️ 🧲 🔬 🔭 📐 ✏️ 🖌️ ✂️"], ["Haine și accesorii", "🎩 👑 👒 🧢 👓 🕶️ 🎒 👟 👠 👡 👢 🩰 🧤 🧣 👗 👜 👛 ⌚ 💍 💎 🎀 ☂️ 📷 🔦 🧭 🔑 🔔"]].map(([t,e])=>[t,e.split(' ')]);
 const EMO = EMOC.flatMap(c=>c[1]);
 const g=document.getElementById('grid'),nm=document.getElementById('nm'),go=document.getElementById('go'),pk=document.getElementById('pick'),err=document.getElementById('err');
@@ -41,6 +48,7 @@ const btn={};
 EMOC.forEach(([title,L])=>{const h=document.createElement('div');h.className='cat';h.textContent=title;g.appendChild(h);L.forEach(e=>{const b=document.createElement('button');b.textContent=e;btn[e]=b;b.onclick=()=>{sel=e;pk.textContent=e;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));err.style.display='none';upd();};g.appendChild(b);});});
 const clean=s=>s.trim().replace(/\s+/g,' ').replace(/\|/g,' ');
 const nrm=s=>clean(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function needName(){showErr('Scrie și numele tău, ca să știm cine ești. Apoi apasă „Trimite”.');nm.scrollIntoView({behavior:'smooth',block:'center'});nm.focus();}
 function showErr(t){err.textContent=t;err.style.display='block';}
 function paintTaken(){const me=nrm(nm.value);
   EMO.forEach(e=>{const who=taken[e];btn[e].disabled=!!(who&&nrm(who)!==me);});
@@ -49,10 +57,27 @@ async function loadTaken(){if(!DB_URL)return;
   try{const r=await fetch(DB_URL+(DB_URL.includes('?')?'&':'?')+'action=list&t='+Date.now());const d=await r.json();
     taken={};(d.rows||[]).forEach(x=>{if(x.emoji)taken[x.emoji]=x.name;});paintTaken();}catch(x){}}
 function upd(){const ok=clean(nm.value).length>=3&&sel&&!busy;go.classList.toggle('off',!ok);paintTaken();}
-nm.oninput=upd;
+const sug=document.getElementById('sug');
+const words=s=>nrm(s).split(' ').filter(Boolean);
+const byName={};
+function renderSug(){
+  const q=words(nm.value);sug.innerHTML='';
+  if(!q.length)return;
+  const hit=NAMES.filter(n=>{const w=words(n);return q.every(x=>w.some(y=>y.startsWith(x)));});
+  const exact=NAMES.find(n=>nrm(n)===nrm(nm.value));
+  if(exact&&hit.length===1&&nrm(exact)===nrm(nm.value)){return;}
+  hit.slice(0,6).forEach(n=>{const b=document.createElement('button');b.type='button';const had=Object.entries(taken).find(([e,w])=>nrm(w)===nrm(n));
+    b.innerHTML='<span>'+n+'</span>'+(had?'<span class="had">'+had[0]+'</span>':'');
+    b.onclick=()=>{nm.value=n;sug.innerHTML='';err.style.display='none';upd();};sug.appendChild(b);});
+  if(!exact&&clean(nm.value).length>=3){const b=document.createElement('button');b.type='button';b.className='new';b.textContent='➕ Nu sunt în listă: folosește „'+clean(nm.value)+'”';b.onclick=()=>{sug.innerHTML='';upd();};sug.appendChild(b);}
+}
+nm.oninput=()=>{renderSug();upd();};
 const finish=()=>{document.getElementById('dmoji').textContent=sel;document.getElementById('main').style.display='none';document.getElementById('done').style.display='block';go.parentElement.style.display='none';};
-go.onclick=async e=>{e.preventDefault();if(go.classList.contains('off'))return;
-  const name=clean(nm.value);
+go.onclick=async e=>{e.preventDefault();
+  if(clean(nm.value).length<3){needName();return;}
+  if(!sel){showErr('Alege un emoji din listă.');return;}
+  if(busy)return;
+  const typed=clean(nm.value),name=NAMES.find(n=>nrm(n)===nrm(typed))||typed;
   if(DB_URL){
     busy=true;go.textContent='Se trimite…';upd();
     try{
@@ -66,7 +91,7 @@ go.onclick=async e=>{e.preventDefault();if(go.classList.contains('off'))return;
   }
   const t='Salut! Emoji-ul meu:\nEM|'+name+'|'+sel;
   if(TEACHER_PHONE){location.href='https://wa.me/'+TEACHER_PHONE+'?text='+encodeURIComponent(t);return;}
-  try{navigator.clipboard.writeText(t);}catch(x){}
+  try{navigator.clipboard.writeText(t).catch(()=>{});}catch(x){}
   finish();document.getElementById('dtxt').textContent='Mesajul a fost copiat. Lipește-l în WhatsApp și trimite-l.';
 };
 loadTaken();
