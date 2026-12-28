@@ -5,19 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Test Fulger">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#2563eb" id="tcol">
 <title>Test Fulger</title>
+<script>
+(function(){ // light / dark / automatic (follows the phone); chosen once for both programs
+  window.themePref=function(){try{return localStorage.getItem('tf_theme')||'auto';}catch(e){return 'auto';}};
+  window.applyTheme=function(){var p=window.themePref(),d=p==='dark'||(p==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');var b=document.getElementById('themebtn');if(b)b.innerHTML='<b>'+(d?'☀️':'🌙')+'</b>'+(d?'Luminos':'Întunecat');};
+  window.applyTheme();
+  try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function(){window.applyTheme();});}catch(e){}
+})();
+</script>
 <style>
   html,body,button,a,label,summary,select,input,textarea,.opt,.qc,.kc,.crow{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   input,select,textarea{font-size:max(16px,1em)}
 :root{--bg:#f4f5f7;--card:#fff;--ink:#14171f;--mut:#6b7280;--pri:#2563eb;--ok:#16a34a;--bad:#dc2626;--line:#e5e7eb}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1117;--card:#181c25;--ink:#e8eaf0;--mut:#9aa3b2;--line:#2a2f3a}}
+:root[data-theme=dark]{--bg:#0e1117;--card:#181c25;--ink:#e8eaf0;--mut:#9aa3b2;--line:#2a2f3a;color-scheme:dark}
+:root[data-app=tunet]{--pri:#0a93d8}
+:root[data-app=tunet][data-theme=dark]{--pri:#4db8f0}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.4 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:calc(12px + env(safe-area-inset-top)) 12px calc(80px + env(safe-area-inset-bottom))}
+body{margin:0;font:16px/1.4 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:calc(12px + env(safe-area-inset-top)) 8px calc(80px + env(safe-area-inset-bottom)) 52px}
 h2{margin:4px 0 10px;font-size:20px}
+.view>h2{display:none}
+#side{position:fixed;left:0;top:0;bottom:0;width:44px;background:#bdbdbd;display:flex;flex-direction:column;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 0 10px;z-index:20}
+:root[data-theme=dark] #side{background:#2a2f3a}
+#side button{border:0;background:none;color:#222;padding:8px 0;font-size:9px;font-weight:600;border-radius:8px;margin:0 2px}
+:root[data-theme=dark] #side button{color:#cfd3dc}
+#side button b{display:block;font-size:20px;font-weight:400}
+#side button.on{background:var(--card);color:var(--pri);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+#bigtitle{text-align:center;margin:2px 0 14px}
+#bigtitle .bt{font-size:32px;font-weight:800;line-height:1.1}
+#bigtitle .bs{color:var(--mut);font-size:14px;margin-top:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
 .view{display:none}.view.on{display:block}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;left:44px;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;background:none;color:var(--mut);padding:10px 0;font-size:11px}
 nav button b{display:block;font-size:20px;font-weight:400}
 nav button.on{color:var(--pri)}
@@ -52,10 +72,19 @@ nav button{font-size:10.5px}
 .tip.on{display:block}
 .spark svg{width:100%;height:auto;display:block}
 .qa{display:block;width:100%;text-align:left;background:none;border:0;padding:4px 0;font:inherit;font-size:13px}
-.prow{display:grid;grid-template-columns:28px 54px 1fr 80px;gap:6px;align-items:center;margin-bottom:6px}
+.prow{display:grid;grid-template-columns:28px 54px 1fr;gap:6px;align-items:center;margin-bottom:2px;padding-top:8px;border-top:1px solid var(--line)}
+.prow:first-child{border-top:0}
 .prow input{padding:6px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px}
 .kc{border:1px solid var(--line);border-radius:8px;padding:10px 0;text-align:center;background:var(--bg);font-size:17px;font-weight:600;color:var(--ink)}
+.krow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.krow:last-child{border-bottom:0}
+.krow .kn{flex:0 0 34px;font-weight:700;color:var(--mut);text-align:right}
+.krow .kq{flex:1;min-width:0;font-size:13px;color:var(--mut);line-height:1.25}
+.krow .kopts{display:flex;gap:6px;flex-wrap:wrap}
+.kch{min-width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:17px;font-weight:700}
+.kch.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.ksec{margin:14px 0 2px;font-weight:700;position:sticky;top:0;background:var(--card);padding:6px 0;z-index:1}
 .item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border:0}
 #toast{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));background:#111;color:#fff;padding:12px;border-radius:10px;display:none;z-index:9;font-size:14px}
@@ -81,7 +110,15 @@ nav button b{font-size:18px}
 </style>
 </head>
 <body>
-<div id="toast"></div><div id="appbar"></div><div id="busy">Se citește foaia…</div>
+<div id="toast"></div>
+<aside id="side">
+  <button data-v="scan" class="on"><b>📷</b>Scan</button>
+  <button data-v="info"><b>📝</b>Teste</button>
+  <button data-v="people"><b>👥</b>Copii</button>
+  <button data-v="fams"><b>👨‍👩‍👧</b>Familii</button>
+  <button id="themebtn" style="margin-top:auto"><b>🌙</b>Întunecat</button>
+</aside>
+<div id="appbar"></div><div id="bigtitle"></div><div id="busy">Se citește foaia…</div>
 
 <section id="v-scan" class="view on">
   <h2>Scanare</h2>
@@ -98,15 +135,15 @@ nav button b{font-size:18px}
 <section id="v-list" class="view"><h2>Rezultate</h2><div id="list"></div></section>
 <section id="v-progress" class="view"><h2>Progres</h2><div id="progress"></div></section>
 <section id="v-people" class="view"><h2>Persoane</h2><div id="people"></div></section>
+<section id="v-info" class="view"><h2>Teste</h2><div id="infov"></div><div id="key"></div></section>
+<section id="v-fams" class="view"><h2>Familii</h2><div id="famv"></div></section>
+<section id="v-send" class="view"><h2>Trimite</h2><div id="sendv"></div></section>
 <section id="v-class" class="view"><h2>La clasă</h2><div id="classv"></div></section>
-<section id="v-key" class="view"><h2>Barem</h2><div id="key"></div></section>
+<section id="v-notes" class="view"><h2>Notițe</h2><div id="notesv"></div></section>
 <section id="v-set" class="view"><h2>Setări</h2><div id="set"></div></section>
 
 <nav>
-  <button data-v="scan" class="on"><b>📷</b>Scanare</button>
-  <button data-v="list"><b>📋</b>Rezultate</button>
-  <button data-v="people"><b>👥</b>Persoane</button>
-  <button data-v="key"><b>✅</b>Barem</button>
+  <button data-v="notes"><b>📓</b>Notițe</button>
   <button data-v="class"><b>🎓</b>Clasă</button>
   <button data-v="progress"><b>📈</b>Progres</button>
   <button data-v="set"><b>⚙️</b>Setări</button>
@@ -292,14 +329,15 @@ let FAMS=(()=>{try{const a=JSON.parse(localStorage.getItem(FKEY));return Array.i
 const saveFams=()=>{try{localStorage.setItem(FKEY,JSON.stringify(FAMS));}catch(e){}};
 const waNum=v=>{let d=String(v||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('0040'))d=d.slice(2);if(d.startsWith('40')&&d.length>=11)return d;return '40'+d.replace(/^0+/,'');};
 const famOf=p=>FAMS.find(f=>f.id===p.fam)||null;
+document.documentElement.setAttribute('data-app',TUNET?'tunet':'fulger');
 const NP=TUNET?80:31;                                   // number of people slots
 const GROUPS=TUNET?['0-1','2-3','4-5']:['0-1','2-3','4-5','6-7','8-9','10-11','18-35','35+'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DEF=()=>({
   app:APP,
-  settings:TUNET?{title:'Povestea de azi',chapters:['','',''],pts:1,p:[2,3,5,5],noShare:[],base:0,thr:0.55,charts:true,tmax:100}
-                :{title:'1 Samuel 16-18',chapters:['16','17','18'],pts:3,p:[2,3,5,5],noShare:[],base:10,thr:0.55,charts:true,tmax:100},
+  settings:TUNET?{title:'Povestea de azi',chapters:['','',''],pts:1,p:[2,3,5,5],noShare:[],hideProg:false,base:0,thr:0.55,charts:true,tmax:100}
+                :{title:'1 Samuel 16-18',chapters:['16','17','18'],pts:3,p:[2,3,5,5],noShare:[],hideProg:false,base:10,thr:0.55,charts:true,tmax:100},
   people:Array.from({length:NP},()=>({name:'',group:'',emoji:'',fam:''})),
   act:[],       // activity bonus points given in class: [{idx,p,t}]
   key:[0,1,2].map(()=>Array(10).fill(null)),
@@ -324,7 +362,7 @@ function normalize(s){
   const o=Object.assign({},d);
   const se=Object.assign({},d.settings,(s.settings&&typeof s.settings==='object')?s.settings:{});
   se.title=str(se.title)||d.settings.title;se.pts=Math.max(1,num(se.pts,3));se.p=(Array.isArray(se.p)&&se.p.length===4)?se.p.map((x,i)=>Math.max(0,num(x,[2,3,5,5][i]))):[2,3,5,5];se.base=Math.max(0,num(se.base,10));
-  se.thr=Math.min(0.9,Math.max(0.2,num(se.thr,0.55)));se.tmax=Math.max(1,Math.round(num(se.tmax,100)));se.charts=se.charts!==false;se.noShare=(Array.isArray(se.noShare)?se.noShare:[]).filter(x=>typeof x==='string');
+  se.thr=Math.min(0.9,Math.max(0.2,num(se.thr,0.55)));se.tmax=Math.max(1,Math.round(num(se.tmax,100)));se.charts=se.charts!==false;se.noShare=(Array.isArray(se.noShare)?se.noShare:[]).filter(x=>typeof x==='string');se.hideProg=!!se.hideProg;
   se.chapters=[0,1,2].map(i=>str(Array.isArray(se.chapters)&&se.chapters[i]!=null?se.chapters[i]:d.settings.chapters[i]));
   o.settings=se;
   o.people=Array.from({length:NP},(_,i)=>{const p=Array.isArray(s.people)?s.people[i]:null;return {name:str(p&&p.name),group:str(p&&p.group),emoji:str(p&&p.emoji).slice(0,8),fam:str(p&&p.fam)};});
@@ -361,13 +399,16 @@ function normalize(s){
     });
     return out.every(Boolean)?out:null;
   };
+  const fixCont=c=>{const o={};if(c&&typeof c==='object')Object.keys(c).slice(0,24).forEach(g=>{const v=c[g];if(v&&typeof v==='object'){const n=x=>{x=Math.round(Number(x));return x>0&&x<1000?x:0;};o[g]={book:String(v.book||'').slice(0,40),from:n(v.from),to:n(v.to),full:!!v.full};}});return o;};
+  const fixKeys=(k,lay)=>{const o={};if(k&&typeof k==='object'&&lay===2)Object.keys(k).slice(0,24).forEach(g=>{o[g]=fixKey(k[g],lay);});return o;};
+  const fixQuizzes=q=>{const o={};if(q&&typeof q==='object')Object.keys(q).slice(0,24).forEach(g=>{const z=fixQuiz(q[g]);if(z)o[g]=z;});return o;};
   const fixTest=(t,i)=>{
     if(!t||typeof t!=='object')return null;
     const results=dedupe(fixRes(t.results));
     const lay=(TUNET||(!legacy&&t.lay===2))?2:1;
     return {id:str(t.id)||('r'+i),title:str(t.title!=null?t.title:t.name)||('Test '+(i+1)),
       chapters:(Array.isArray(t.chapters)&&t.chapters.length?[0,1,2].map(j=>str(t.chapters[j]!=null?t.chapters[j]:se.chapters[j])):(chaptersFromTitle(str(t.title!=null?t.title:t.name))||se.chapters.slice())),
-      date:num(t.date,results.length?Math.min(...results.map(r=>r.t)):Date.now()),max:num(t.max,0)||(TUNET?se.tmax:(lay===1?se.base+30*se.pts:mxOf(se))),lay,send:(Array.isArray(t.send)?t.send:[]).filter(x=>Number.isInteger(x)),key:fixKey(t.key,lay),results,quiz:lay===2?fixQuiz(t.quiz):null};
+      date:num(t.date,results.length?Math.min(...results.map(r=>r.t)):Date.now()),max:num(t.max,0)||(TUNET?se.tmax:(lay===1?se.base+30*se.pts:mxOf(se))),lay,send:(Array.isArray(t.send)?t.send:[]).filter(x=>Number.isInteger(x)),key:fixKey(t.key,lay),results,quiz:lay===2?fixQuiz(t.quiz):null,sim:lay===2&&!!t.sim,keys:fixKeys(t.keys,lay),desc:String(t.desc||'').slice(0,600),tags:(Array.isArray(t.tags)?t.tags:[]).filter(x=>x==='online'||x==='biserica'),cont:fixCont(t.cont),quizzes:lay===2?fixQuizzes(t.quizzes):{}};
   };
   let tests,active=null;
   if(Array.isArray(s.tests)){tests=s.tests.map(fixTest).filter(Boolean);active=s.active;}
@@ -427,8 +468,8 @@ function chaptersFromTitle(t){ // "1 Samuel 16-18" -> 16, 17, 18 (always 3 chapt
   m=String(t).match(/(\d+)\D+(\d+)\D+(\d+)\s*$/);
   return m?[m[1],m[2],m[3]]:null;
 }
-function newTest(){
-  const t=prompt('Titlul noului test (ex. 1 Samuel 19-21):','');
+function newTest(given){
+  const t=given!=null?given:prompt('Titlul noului test (ex. 1 Samuel 19-21):','');
   if(t===null||!t.trim())return false;
   const old=activeTest();if(old)old.key=clone(st.key);
   st.draftDate=null;
@@ -436,22 +477,77 @@ function newTest(){
   {const ch=chaptersFromTitle(st.settings.title);if(ch)st.settings.chapters=ch;}
   const m=findTest();
   if(m){st.active=m.id;st.key=clone(m.key||emptyKey());toast('Testul există deja — l-am deschis.');}
-  else{st.active=null;st.key=emptyKey();toast('Test nou. Capitolele s-au completat din titlu; pune baremul în fila Barem.',7000);}
+  else{st.active=null;st.key=emptyKey();toast('Test nou. Capitolele s-au completat din titlu; pune baremul în fila Teste.',7000);}
   save();return true;
 }
 const pname=i=>{const p=st.people[i-1];return p&&p.name?(p.emoji?p.emoji+' ':'')+p.name:`(persoana #${i})`;};
 
+// ---------- simulations: one barem (and one set of questions) per group ----------
+const isSim=t=>!!(t&&t.sim);
+let simG=null;
+const curGroup=()=>{if(!simG||!GROUPS.includes(simG))simG=GROUPS[0];return simG;};
+const groupOf=idx=>((st.people[idx-1]||{}).group||'');
+function keyFor(idx,t){t=t||activeTest();if(isSim(t))return (t.keys&&t.keys[groupOf(idx)])||emptyKey();return st.key;}
+function ek(){const t=activeTest();if(isSim(t)){t.keys=t.keys||{};const g=curGroup();if(!t.keys[g])t.keys[g]=emptyKey();return t.keys[g];}return st.key;}
+function setEk(k){const t=activeTest();if(isSim(t)){t.keys=t.keys||{};t.keys[curGroup()]=clone(k);}else{st.key=clone(k);syncKey();}}
+const quizOf=t=>!t?null:(isSim(t)?((t.quizzes||{})[curGroup()]||null):t.quiz);
+const hasKey=k=>k.some(c=>c.some(Boolean));
+const curKey=()=>{const t=activeTest();return isSim(t)?keyFor(cur&&cur.sel,t):st.key;};
+const contLabel=v=>!v||!v.book?'':v.book+(v.full?' (completă)':(v.from?' '+v.from+(v.to&&v.to!==v.from?'-'+v.to:''):''));
+function customBooks(){try{return JSON.parse(localStorage.getItem('tf_books')||'[]').filter(x=>typeof x==='string').slice(0,12);}catch(e){return [];}}
+function addBook(b){if(!b||['1 Samuel','2 Samuel'].includes(b))return;const L=customBooks().filter(x=>x!==b);L.unshift(b);try{localStorage.setItem('tf_books',JSON.stringify(L.slice(0,12)));}catch(e){}}
+// book + chapter interval picker; v={book,from,to,full}; calls onChange(v) on every edit
+function pickerMount(el,v,onChange,opt){
+  opt=opt||{};let other=!!(v.book&&!['1 Samuel','2 Samuel'].includes(v.book)&&!customBooks().includes(v.book));
+  const draw=()=>{
+    const B=['1 Samuel','2 Samuel'].concat(customBooks());
+    el.innerHTML=`<div>${B.map(b=>`<button type="button" class="chip ${v.book===b&&!other?'on':''}" data-b="${esc(b)}" style="margin:2px">${esc(b)}</button>`).join('')}<button type="button" class="chip ${other?'on':''}" data-b="__o" style="margin:2px">Altă carte…</button></div>
+    ${other?`<input class="pb" placeholder="Numele cărții (ex. Rut)" value="${esc(v.book)}" style="width:100%;margin-top:6px">`:''}
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" class="pf" ${v.full?'checked':''} style="width:22px;height:22px"> Cartea completă</label>
+    ${v.full?'':`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="mut">Capitolele</span><input class="p1" type="number" min="1" inputmode="numeric" placeholder="de la" value="${v.from||''}" style="width:80px"><span>–</span><input class="p2" type="number" min="1" inputmode="numeric" placeholder="până la" value="${v.to||''}" style="width:80px"></div>`}`;
+    el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{if(b.dataset.b==='__o'){other=true;v.book='';}else{other=false;v.book=b.dataset.b;}draw();onChange(v);});
+    const pb=el.querySelector('.pb');if(pb)pb.oninput=()=>{v.book=pb.value.trim().slice(0,40);onChange(v);};
+    el.querySelector('.pf').onchange=e=>{v.full=e.target.checked;draw();onChange(v);};
+    const p1=el.querySelector('.p1'),p2=el.querySelector('.p2');
+    if(p1)p1.oninput=()=>{v.from=Math.max(0,Math.round(+p1.value)||0);if(opt.three&&v.from){v.to=v.from+2;p2.value=v.to;}onChange(v);};
+    if(p2)p2.oninput=()=>{v.to=Math.max(0,Math.round(+p2.value)||0);onChange(v);};
+  };
+  draw();
+}
+function groupBarHtml(){
+  const t=activeTest(),ks=(t&&t.keys)||{};
+  return `<div class="card"><b>Simulare · baremul grupei</b><div class="mut">Alege grupa; baremul de mai jos (și întrebările importate) se aplică doar copiilor din ea.</div>
+  <div style="margin-top:6px">${GROUPS.map(g=>`<button class="chip ${g===curGroup()?'on':''}" data-sg="${g}" style="margin:2px">${g}${ks[g]&&hasKey(ks[g])?' ✓':''}</button>`).join('')}</div>
+  <div style="margin-top:8px"><b>Conținut grupa ${curGroup()}:</b> <span id="gcl">${esc(contLabel((t.cont||{})[curGroup()]))||'<span class="mut">nesetat</span>'}</span> <button class="btn sec sm" id="gced" style="margin:0 0 0 6px">Schimbă</button><div id="gcbox"></div></div>
+  <div class="row" style="margin-top:6px"><select id="cpfrom"><option value="">Copiază baremul din…</option>${GROUPS.filter(g=>g!==curGroup()&&ks[g]&&hasKey(ks[g])).map(g=>`<option>${g}</option>`).join('')}</select></div></div>`;
+}
+function wireGroupBar(){
+  const ge=$('#gced');if(ge)ge.onclick=()=>{
+    const t=activeTest(),g=curGroup(),bx=$('#gcbox');if(bx.innerHTML){bx.innerHTML='';return;}
+    t.cont=t.cont||{};const v=Object.assign({book:'',from:0,to:0,full:false},t.cont[g]||{});
+    pickerMount(bx,v,x=>{t.cont[g]=Object.assign({},x);if(x.book)addBook(x.book);save();$('#gcl').textContent=contLabel(x)||'nesetat';});
+  };
+  document.querySelectorAll('#key [data-sg]').forEach(b=>b.onclick=()=>{simG=b.dataset.sg;renderKey();});
+  const c=$('#cpfrom');if(c)c.onchange=()=>{if(!c.value)return;const t=activeTest();t.keys[curGroup()]=clone(t.keys[c.value]);if(t.quizzes&&t.quizzes[c.value])t.quizzes[curGroup()]=clone(t.quizzes[c.value]);save();renderKey();toast('Barem copiat din grupa '+c.value+'.');};
+}
 // ---------- navigation ----------
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+document.querySelectorAll('nav button,#side button[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('#themebtn').onclick=()=>{const dark=document.documentElement.getAttribute('data-theme')==='dark';try{localStorage.setItem('tf_theme',dark?'light':'dark');}catch(e){}applyTheme();};
+applyTheme();
+const TITLES={notes:['Notițe','Locul tău pentru însemnări'],info:['Teste','Alege un test și setează-i baremul'],scan:['Scanează foaia','Fă poza foii completate sau alege-o din galerie'],list:['Rezultate','Testul activ și notele lui'],people:['Copiii','Nume, grupă și emoji pentru fiecare copil'],fams:['Familiile','Leagă copiii de familie și trimite-le cardul'],send:['Trimite rezultatele','Mesajul cu notele tuturor, pe grupe'],key:['Barem','Răspunsurile corecte ale testului'],class:['La clasă','Dă puncte de activitate copiilor'],progress:['Progres','Cum evoluează notele'],set:['Setări','Punctaj, program și copii de siguranță']};
+function applyNav(){const b=document.querySelector('nav button[data-v=progress]');if(b)b.style.display=st.settings.hideProg?'none':'';}
 function updateActInfo(){
   const t=activeTest(),el=$('#actinfo');
   el.innerHTML=`Test activ: <b>${esc(st.settings.title)}</b> · ${t?t.results.length+' rezultate':'test nou'} <span style="color:var(--pri)">(schimbă)</span>`;
   el.onclick=()=>show('list');
 }
+let infoOpen=false;
 function show(v){
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='key'){v='info';infoOpen=true;}
+  document.querySelectorAll('nav button,#side button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const tt=TITLES[v]||['',''];$('#bigtitle').innerHTML=`<div class="bt">${tt[0]}</div><div class="bs">${tt[1]}</div>`;
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  ({scan:updateActInfo,list:renderList,class:renderClass,progress:renderProgress,people:renderPeople,key:renderKey,set:renderSet})[v]();
+  ({scan:updateActInfo,list:renderList,class:renderClass,progress:renderProgress,people:renderPeople,info:renderInfo,fams:renderFams,send:renderSend,notes:renderNotes,set:renderSet})[v]();
   window.scrollTo(0,0);
 }
 
@@ -501,7 +597,7 @@ const SEC4=[[0,0,10,'Sub I · Adevărat / Fals'],[1,0,10,'Sub II · A / B / C'],
 const SECH=['Sub I · Adevărat / Fals','Sub II · A / B / C','Sub III · Asociere  ·  Sub IV · Alegere multiplă'];
 const qpos=(c,q)=>c===0?{s:'I',n:q+1}:c===1?{s:'II',n:q+1}:q<5?{s:'III',n:q+1}:{s:'IV',n:q-4};
 const qname=(c,q)=>{const p=qpos(c,q);return `Sub ${p.s} · ${p.n}`;};
-const qshort=(c,q)=>{const p=qpos(c,q);return c<2?String(p.n):p.s+'.'+p.n;};
+const qshort=(c,q)=>{const p=qpos(c,q);return (c<2||(c===2&&q<5))?String(p.n):p.s+'.'+p.n;};
 const rowMax=c=>{const P=st.settings.p;return c===0?10*P[0]:c===1?10*P[1]:5*P[2]+3*P[3];};
 
 // Corrected picture: green = correct, red = wrong (the correct answer gets a yellow mark), blue = code; name and score are written in their boxes of the sheet.
@@ -517,7 +613,7 @@ function paintOverlay(){
   const ring=(o,c)=>{ctx.beginPath();ctx.arc(o.x*S,o.y*S,12.5*S,0,7);ctx.lineWidth=4;ctx.strokeStyle=c[0];ctx.stroke();};
   L.code.forEach((o,i)=>{if(raw.code[i]>thr)disk(o,BLUE);});
   L.q.forEach((col,c)=>col.forEach((opts,q)=>{
-    const k=st.key[c][q],a=r.ans[c][q];
+    const k=curKey()[c][q],a=r.ans[c][q];
     if(kindOf(c,q)==='mc'){
       const km=k?lettersMask(k):0,mk=a.s==='ok'?a.i:0;
       opts.forEach((o,i)=>{const inK=(km>>i)&1,mm=(mk>>i)&1;if(mm)disk(o,!k?AMBER:(inK?GREEN:RED));else if(inK)disk(o,YELLOW);});
@@ -560,15 +656,15 @@ function renderResult(){
   const box=$('#result');if(!cur){box.innerHTML='';return;}
   const s=st.settings,r=effective();
   if(cur.sel==null)cur.sel=(r.idx>=1&&r.idx<=NP)?r.idx:0;
-  const cnt=scoreOf(r.ans,st.key,s.p),keyOk=st.key.some(c=>c.some(Boolean));
+  const CK=curKey(),cnt=scoreOf(r.ans,CK,s.p),keyOk=hasKey(CK);
   if(cur.bonus==null)cur.bonus=0;
   const pts=cnt.reduce((a,b)=>a+b,0),tot=s.base+pts+cur.bonus;
   cur.r=r;cur.total=tot;
-  let nOk=0,nKey=0;st.key.forEach((row,c)=>row.forEach((k,q)=>{if(!k)return;nKey++;if(label(c,q,r.ans[c][q])===k)nOk++;}));
+  let nOk=0,nKey=0;CK.forEach((row,c)=>row.forEach((k,q)=>{if(!k)return;nKey++;if(label(c,q,r.ans[c][q])===k)nOk++;}));
   let issues=0;r.ans.forEach((col,c)=>col.forEach((a,q)=>{if(kindOf(c,q)==='mc'?false:a.s!=='ok')issues++;}));
   const opts=['<option value="0">— alege persoana —</option>'].concat(st.people.map((p,i)=>`<option value="${i+1}" ${cur.sel===i+1?'selected':''}>#${i+1} · ${esc(p.name||'(fără nume)')}${p.group?' · '+esc(p.group):''}</option>`)).join('');
   const det=r.ans.map((col,c)=>`<div><b>${SECH[c]}: ${cnt[c]}/${rowMax(c)}</b>`+col.map((a,q)=>{
-    const g=label(c,q,a),k=st.key[c][q],ok=g&&k&&g===k,ed=cur.ov[c][q]!=null;
+    const g=label(c,q,a),k=CK[c][q],ok=g&&k&&g===k,ed=cur.ov[c][q]!=null;
     return `<button class="qa ${ok?'ok':'bad'}" data-c="${c}" data-q="${q}">${qshort(c,q)}. ${g||(a.s==='double'?'2×':'–')} ${ok?'✓':'✗'}${!ok&&k?' ('+k+')':''}${ed?' ✎':''}</button>`;}).join('')+'</div>').join('');
   const head=cur.editing?'Corectezi un rezultat salvat':cur.manual?'Introducere manuală':`Cod citit: ${r.digits.length?r.digits.join(' · '):'niciunul'} → persoana #${r.idx||'?'}`;
   box.innerHTML=`<div class="card">
@@ -577,7 +673,7 @@ function renderResult(){
     <div class="big" style="margin-top:8px">${tot} / ${maxTotal()}</div>
     <div class="mut">${s.base} puncte din oficiu + ${pts} din răspunsuri (${nOk}/${nKey} corecte)${cur.bonus?' + '+cur.bonus+' bonus':''}</div>
     <label class="mut" style="display:block;margin-top:6px">Puncte bonus (poate fi și negativ)</label>${stepper('bonus',cur.bonus||0)}
-    ${keyOk?'':'<div class="bad">Nu există barem — setează-l în fila Barem.</div>'}
+    ${keyOk?'':'<div class="bad">Nu există barem — setează-l în fila Teste.</div>'}
     ${issues?`<div class="bad">${issues} răspuns(uri) necompletate sau marcate dublu (se numără greșit).</div>`:''}
     <div class="mut" style="margin-top:8px">Scanerul a greșit? Atinge un răspuns ca să-l corectezi (A → F → gol; A → B → C → gol). La alegerea multiplă (Sub IV) atingi ca să treci prin combinații: A, B, A+B, C, … ✎ = corectat de tine.</div>
     <div class="grid3" style="margin:6px 0 10px">${det}</div>
@@ -604,14 +700,14 @@ function renderResult(){
     const entry={idx:cur.sel,scores:cnt.slice(),total:tot,t:(ex2>=0&&cur.editing)?T.results[ex2].t:Date.now(),issues,v:2,l:2,ans:r.ans.flat().map(a=>a.s==='ok'?a.i:-1)};
     if(cur.bonus)entry.bonus=cur.bonus;
     if(ex2>=0)T.results[ex2]=entry;else T.results.push(entry);
-    T.key=clone(st.key);T.max=maxTotal();
+    if(!isSim(T))T.key=clone(st.key);T.max=maxTotal();
     save();toast('Salvat: '+pname(cur.sel)+' – '+tot+'/'+maxTotal());
     const was=cur.editing;cur=null;renderResult();if(was)show('list');
   };
 }
 
 // ---------- results ----------
-let sortMode='time';
+let sortMode='time',grpHdr=(()=>{try{return localStorage.getItem('tf_grphdr_'+APP)==='1';}catch(e){return false;}})();
 function sortedResults(){ // scored results + named people without a result ({idx,absent:true}), in the chosen order
   const gi=g=>{const i=GROUPS.indexOf(g);return i<0?99:i;};
   const got=R().slice(),have=new Set(got.map(r=>r.idx));
@@ -624,11 +720,13 @@ function sortedResults(){ // scored results + named people without a result ({id
   return got.sort((x,y)=>x.t-y.t).concat(absent);
 }
 function shareText(){
-  const s=st.settings,lines=[`*${s.title}*`],T=activeTest();let lastG=null;
-  for(const e of sortedResults()){
+  const s=st.settings,lines=[`*${s.title}*`,TUNET?'☁️ Test Tunet':'⚡ Test Fulger'],T=activeTest();let lastG=null;
+  const gi=g=>{const i=GROUPS.indexOf(g);return i<0?99:i;};
+  let L=sortedResults();if(grpHdr&&sortMode!=='group')L=L.map((e,k)=>[e,k]).sort((a,b)=>gi(st.people[a[0].idx-1].group)-gi(st.people[b[0].idx-1].group)||a[1]-b[1]).map(x=>x[0]);
+  for(const e of L){
     const g=st.people[e.idx-1].group||'';
     if(s.noShare.includes(g)&&!(T&&(T.send||[]).includes(e.idx)))continue;
-    if(sortMode==='group'&&g!==lastG){lines.push('','*'+(g||'—')+'*');lastG=g;}
+    if((sortMode==='group'||grpHdr)&&g!==lastG){const cl=T&&isSim(T)&&T.cont&&contLabel(T.cont[g]);lines.push('','*'+(g||'—')+(cl?' · '+cl:'')+'*');lastG=g;}
     lines.push(e.absent?`${pname(e.idx)}: absent`:`${pname(e.idx)}: ${e.total}/${maxTotal()}${e.cls?` (${fmtP(e.cls)} bonus)`:''}`);
   }
   return lines.join('\n');
@@ -639,7 +737,7 @@ async function copyText(t){
   toast('Copiat. Lipește în WhatsApp.');
 }
 // ---------- per-question statistics + re-grade ----------
-const syncKey=()=>{const t=activeTest();if(t)t.key=clone(st.key);};
+const syncKey=()=>{const t=activeTest();if(t&&!isSim(t))t.key=clone(st.key);};
 const hasAns=e=>e.l===2&&Array.isArray(e.ans)&&e.ans.length===28;
 const ansLab=(c,q,a)=>{if(a<0)return null;return kindOf(c,q)==='mc'?maskLetters(a):KEYOPTS(c,q)[a];};
 const gradeAns=(ans,key)=>{
@@ -648,7 +746,7 @@ const gradeAns=(ans,key)=>{
   return {scores:sc,total:st.settings.base+sc.reduce((a,b)=>a+b,0)};
 };
 function testStats(t){
-  const key=t.key||emptyKey(),rs=t.results.filter(hasAns),cells=[];
+  const sg=isSim(t)?curGroup():null,key=sg?((t.keys||{})[sg]||emptyKey()):(t.key||emptyKey()),rs=t.results.filter(e=>hasAns(e)&&(!sg||groupOf(e.idx)===sg)),cells=[];
   for(let c=0;c<3;c++)for(let q=0;q<SECROW[c];q++){
     const mc=kindOf(c,q)==='mc',O=KEYOPTS(c,q),k=key[c]&&key[c][q],ki=k?(mc?lettersMask(k):O.indexOf(k)):-1,dist=O.map(()=>0);let blank=0,right=0,wrong=0;
     rs.forEach(e=>{const a=e.ans[c*10+q];if(a<0){blank++;return;}
@@ -660,7 +758,7 @@ function testStats(t){
   return {n:rs.length,cells,key};
 }
 function regradeInfo(t){
-  let d=0;t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key||emptyKey());if(g.total+(e.bonus||0)+(e.cls||0)!==e.total)d++;});return d;
+  let d=0;t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,isSim(t)?((t.keys||{})[groupOf(e.idx)]||emptyKey()):(t.key||emptyKey()));if(g.total+(e.bonus||0)+(e.cls||0)!==e.total)d++;});return d;
 }
 
 // ---------- the test itself (questions imported from the .txt file, format 2) ----------
@@ -701,7 +799,7 @@ function quizKey(z){ // -> {key} or {err}
   return {key:[r0,r1,r2.concat([null,null])]};
 }
 function quizQ(t,c,q){ // question object for a cell of the grid
-  const z=t&&t.quiz;if(!z||!z[0]||z[0].f!==2)return null;
+  const z=quizOf(t);if(!z||!z[0]||z[0].f!==2)return null;
   if(c<2)return z[c].qs[q]||null;
   if(q<5){const b=z[2].qs[0];if(!b||b.items[q]==null)return null;const ao=b.opts.find(o=>o.k===b.a[q]);return {ty:'ASOC',txt:b.items[q],opts:b.opts,a:b.a[q]||'',v:b.v,vt:(ao&&ao.vt)||b.vt,intro:b.txt};}
   return z[3].qs[q-5]||null;
@@ -716,7 +814,7 @@ function quizHtml(z){
   }).join('')+'</div>').join('');
 }
 function quizCardHtml(){
-  const t=activeTest()||findTest(),z=t&&t.quiz;
+  const t=activeTest()||findTest(),z=quizOf(t);
   return `<div class="card"><b>Testul din fișierul .txt</b>
     <div class="mut">Importă întrebările din fișierul testului (format nou, cu „@format: 2” în antet): aplicația primește baremul și poate arăta textul întrebărilor în statistici.${z?' Acum: <b>28</b> întrebări importate.':''}</div>
     <label class="btn sec">📄 Alege fișierul (.txt)<input type="file" accept=".html,.htm,.txt,text/html,text/plain" id="qfile"></label>
@@ -733,9 +831,11 @@ function importQuiz(raw){
   if(tm&&tm[1].trim()&&tm[1].trim()!==st.settings.title){
     st.settings.title=tm[1].trim();const ch=chaptersFromTitle(st.settings.title);if(ch)st.settings.chapters=ch;resolveActive();
   }
-  const T=ensureTest();T.quiz=z;st.key=clone(r.key);T.key=clone(r.key);T.max=maxTotal();save();
+  const T=ensureTest();
+  if(isSim(T)){T.quizzes=T.quizzes||{};T.quizzes[curGroup()]=z;T.keys=T.keys||{};T.keys[curGroup()]=clone(r.key);}else{T.quiz=z;st.key=clone(r.key);T.key=clone(r.key);}
+  T.max=maxTotal();save();
   renderKey();
-  toast(`Test importat: „${T.title}”. Baremul a fost setat din el.`+(T.results.length?' Dacă ai deja rezultate, apasă „Re-notează” în Rezultate.':''),7000);
+  toast(`Test importat: „${T.title}”. Baremul a fost setat din el`+(isSim(T)?` (grupa ${curGroup()}).`:'.')+(T.results.length?' Dacă ai deja rezultate, apasă „Re-notează” în Rezultate.':''),7000);
 }
 function wireQuiz(){
   const fi=$('#qfile');if(!fi)return;
@@ -763,17 +863,18 @@ const missLines=(S,t,lim)=>S.cells.filter(x=>x.k&&x.wrong+x.blank>0).sort((a,b)=
   .map(x=>{const q=quizQ(t,x.c,x.q);return `• ${qname(x.c,x.q)}: ${x.wrong+x.blank} din ${x.n} (corect: ${x.k})`+(q?`\n   „${snip(q.txt,90)}”`:'');});
 function statsHtml(){
   const t=activeTest();if(!t||!t.results.some(hasAns))return '';
-  const S=testStats(t);if(!S.cells.some(x=>x.k))return `<div class="card mut">Statisticile pe întrebări apar după ce setezi baremul testului.</div>`;
+  const S=testStats(t),gsel=isSim(t)?`<div style="margin:6px 0">${GROUPS.map(g=>`<button class="chip ${g===curGroup()?'on':''}" data-sg="${g}" style="margin:2px">${g}</button>`).join('')}</div>`:'';
+  if(!S.cells.some(x=>x.k))return `<div class="card mut">${gsel}Statisticile pe întrebări apar după ce setezi baremul testului${isSim(t)?' grupei '+curGroup():''}.</div>`;
   const top=S.cells.filter(x=>x.k&&x.wrong+x.blank>0).sort((a,b)=>(b.wrong+b.blank)-(a.wrong+a.blank)).slice(0,5);
   const rg=regradeInfo(t);
-  return `<details class="card" id="qstats" ${statsOpen?'open':''}><summary><b>Statistici pe întrebări</b> <span class="mut">(${S.n} foi)</span></summary>
+  return `<details class="card" id="qstats" ${statsOpen?'open':''}><summary><b>Statistici pe întrebări</b> <span class="mut">(${S.n} foi${isSim(t)?' · grupa '+curGroup():''})</span></summary>${gsel}
   ${SEC4.map(([c,a,b,h])=>`<div class="mut" style="margin:8px 0 2px">${h}</div><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">${S.cells.filter(x=>x.c===c&&x.q>=a&&x.q<b).map(x=>{
     const bad=x.wrong+x.blank;const bg=x.k&&x.n?fracColor(x.right/x.n):'var(--line)';
     return `<button class="qc" data-c="${c}" data-q="${x.q}" style="border:0;border-radius:8px;padding:6px 0;background:${bg};color:#000;font-weight:700;font-size:13px">${x.k?bad:'–'}</button>`;}).join('')}</div>`).join('')}
   <div class="mut" style="margin-top:6px">Numărul din pătrat = câți au greșit (sau n-au răspuns). Atinge-l pentru detalii.</div>
   <div id="qtip" style="margin-top:6px">${statTip}</div>
   ${top.length?`<div style="margin-top:8px"><b>Cele mai greșite</b>${top.map(x=>{const q=quizQ(t,x.c,x.q);return `<div>${qname(x.c,x.q)}: <b>${x.wrong+x.blank}</b>/${x.n}${q?`<div class="mut">${esc(snip(q.txt,80))}</div>`:''}</div>`;}).join('')}</div>`:'<div style="margin-top:8px">Toți au răspuns corect la tot. 🎉</div>'}
-  ${t.quiz?`<details style="margin-top:8px"><summary><b>Vezi testul întreg</b></summary>${quizHtml(t.quiz)}</details>`:'<div class="mut" style="margin-top:8px">Importă testul în fila Barem ca să vezi aici textul întrebărilor.</div>'}
+  ${quizOf(t)?`<details style="margin-top:8px"><summary><b>Vezi testul întreg</b></summary>${quizHtml(quizOf(t))}</details>`:'<div class="mut" style="margin-top:8px">Importă testul în fila Teste ca să vezi aici textul întrebărilor.</div>'}
   <button class="btn sec sm" id="qcp">Copiază pentru WhatsApp</button>
   ${rg?`<button class="btn bad sm" id="qrg">Re-notează cu baremul curent (${rg} diferă)</button>`:''}
   </details>`;
@@ -787,11 +888,12 @@ function wireStats(){
     statTip=esc(`${qname(x.c,x.q)} (corect: ${x.k}) — corect ${x.right}, greșit ${x.wrong}, fără răspuns ${x.blank}`+(x.top>=0?` · cea mai aleasă greșeală: ${o[x.top]} (${x.dist[x.top]})`:''))+qCardHtml(t,x);
     $('#qtip').innerHTML=statTip;
   });
+  document.querySelectorAll('#qstats [data-sg]').forEach(b=>b.onclick=e=>{e.preventDefault();simG=b.dataset.sg;statsOpen=true;renderList();});
   $('#qcp').onclick=()=>{const S=testStats(t),L=missLines(S,t,5);
     copyText(`*${t.title} — întrebări greșite*\n${S.n} foi\n`+(L.length?L.join('\n'):'Toți au răspuns corect.'));};
   if($('#qrg'))$('#qrg').onclick=()=>{
     if(!confirm('Recalculez notele tuturor foilor cu baremul curent? Notele vechi se înlocuiesc.'))return;
-    t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,t.key);e.scores=g.scores;e.total=g.total+(e.bonus||0)+(e.cls||0);});
+    t.results.forEach(e=>{if(!hasAns(e))return;const g=gradeAns(e.ans,isSim(t)?((t.keys||{})[groupOf(e.idx)]||emptyKey()):t.key);e.scores=g.scores;e.total=g.total+(e.bonus||0)+(e.cls||0);});
     save();renderList();toast('Notele au fost recalculate.');
   };
 }
@@ -865,12 +967,12 @@ function renderImport(){
   const box=$('#impout');if(!box)return;
   if(!impRows){box.innerHTML='';return;}
   if(!impRows.length){box.innerHTML='<div class="mut">Nu am găsit niciun mesaj cu răspunsuri (linia care începe cu TF2|).</div>';return;}
-  const keyOk=st.key.some(c=>c.some(Boolean));
-  const AT=activeTest();
+  const AT=activeTest(),SIM=isSim(AT),keyOk=SIM?true:st.key.some(c=>c.some(Boolean));
+  const RK=r=>SIM?keyFor(r.idx,AT):st.key;
   box.innerHTML=(keyOk?`<div class="mut" style="margin:4px 0">Se notează cu baremul testului: <b>${esc(AT?AT.title:st.settings.title)}</b></div>`:'<div class="bad">Baremul testului nu este setat — setează-l întâi.</div>')+impRows.map(r=>{
-    const g=r.ans&&keyOk?gradeAns(r.ans,st.key).total:null;
+    const g=r.ans&&keyOk&&hasKey(RK(r))?gradeAns(r.ans,RK(r)).total:null;
     const diff=g!=null&&r.said!=null&&r.said!==g;
-    const det=r.ans&&keyOk?wrongDetail(r.ans,st.key):[];
+    const det=r.ans&&keyOk&&hasKey(RK(r))?wrongDetail(r.ans,RK(r)):[];
     return `<div class="card" style="margin:6px 0"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-i="${r.i}" ${r.on?'checked':''} ${r.block?'disabled':''}><b>${esc(r.name)||'(fără nume)'}</b>${r.title?`<span class="mut" style="font-size:12px">· ${esc(r.title)}</span>`:''}<span style="margin-left:auto;text-align:right"><b>${g==null?'–':g+'/'+maxTotal()}</b>${r.ans&&keyOk?`<div class="mut" style="font-size:12px">${st.key.flat().filter(Boolean).length-det.length}/${st.key.flat().filter(Boolean).length} corecte</div>`:''}</span></label>
     ${diff?`<div class="bad" style="margin-top:4px">⚠️ Elevul a văzut <b>${r.said}</b>, aplicația calculează <b>${g}</b>. Baremul din aplicație diferă de cel din pagină (sau elevul avea o versiune veche a testului). Verifică răspunsurile de mai jos.</div>`:''}
     ${r.block?`<div class="bad">${esc(r.block)}</div>`:`<select data-p="${r.i}" style="margin-top:4px;width:100%"><option value="0">— alege persoana —</option>${st.people.map((p,k)=>p.name?`<option value="${k+1}" ${r.idx===k+1?'selected':''}>${esc(p.name)} (${esc(p.group)})</option>`:'').join('')}</select>${r.warn?`<div class="mut">${esc(r.warn)}</div>`:''}${det.length||diff?`<details ${diff?'open':''} style="margin-top:4px"><summary class="mut">Greșite (${det.length})</summary>${det.map(esc).join('<br>')||'—'}</details>`:''}`}</div>`;}).join('')+
@@ -882,9 +984,9 @@ function renderImport(){
     if(!sel.length){toast('Nu ai bifat nimic cu persoană aleasă.');return;}
     const seen=new Set();for(const r of sel){if(seen.has(r.idx)){toast(pname(r.idx)+' apare de două ori în selecție.');return;}seen.add(r.idx);}
     const T=ensureTest();
-    sel.forEach(r=>{const g=gradeAns(r.ans,st.key),entry={idx:r.idx,scores:g.scores,total:g.total,t:Date.now(),issues:0,v:2,l:2,ans:r.ans.slice()};
+    sel.forEach(r=>{const g=gradeAns(r.ans,SIM?keyFor(r.idx,T):st.key),entry={idx:r.idx,scores:g.scores,total:g.total,t:Date.now(),issues:0,v:2,l:2,ans:r.ans.slice()};
       const ex=T.results.findIndex(x=>x.idx===r.idx);if(ex>=0)T.results[ex]=entry;else T.results.push(entry);});
-    T.key=clone(st.key);T.max=maxTotal();save();
+    if(!isSim(T))T.key=clone(st.key);T.max=maxTotal();save();
     impText='';impRows=null;impOpen=false;renderList();toast(`Adăugate: ${sel.length} rezultate.`);
   };
 }
@@ -930,7 +1032,7 @@ function startDirect(idx){
       const T=ensureTest(),entry={idx:d.sel,scores:[0,0,0],total:Math.round(sc)+bonus,t:(ex>=0&&d.editing)?T.results[ex].t:Date.now(),issues:0,v:2,direct:true};
       if(bonus)entry.bonus=bonus;
       if(ex>=0)T.results[ex]=entry;else T.results.push(entry);
-      T.key=clone(st.key);T.max=maxTotal();save();
+      if(!isSim(T))T.key=clone(st.key);T.max=maxTotal();save();
       toast('Salvat: '+pname(d.sel)+' – '+entry.total+'/'+maxTotal());
       cur=null;renderResult();show('list');
     };
@@ -1020,24 +1122,146 @@ function shareOptHtml(){
 function wireShareOpt(){
   const d=$('#shopt');if(!d)return;
   d.ontoggle=()=>{shOpen=d.open;};
-  d.querySelectorAll('[data-ng]').forEach(b=>b.onclick=()=>{const g=b.dataset.ng,ns=st.settings.noShare,i=ns.indexOf(g);i<0?ns.push(g):ns.splice(i,1);shOpen=true;save();renderList();});
-  d.querySelectorAll('[data-nc]').forEach(c=>c.onchange=()=>{const T=activeTest();if(!T)return;T.send=T.send||[];const i=+c.dataset.nc,k=T.send.indexOf(i);if(c.checked&&k<0)T.send.push(i);if(!c.checked&&k>=0)T.send.splice(k,1);shOpen=true;save();});
+  d.querySelectorAll('[data-ng]').forEach(b=>b.onclick=()=>{const g=b.dataset.ng,ns=st.settings.noShare,i=ns.indexOf(g);i<0?ns.push(g):ns.splice(i,1);shOpen=true;save();renderSend();});
+  d.querySelectorAll('[data-nc]').forEach(c=>c.onchange=()=>{const T=activeTest();if(!T)return;T.send=T.send||[];const i=+c.dataset.nc,k=T.send.indexOf(i);if(c.checked&&k<0)T.send.push(i);if(!c.checked&&k>=0)T.send.splice(k,1);shOpen=true;save();renderSend();});
+}
+const TAGS=[['online','💻 Test online'],['biserica','⛪ În biserică']];
+const tagsOf=t=>(t.tags||[]).map(k=>(TAGS.find(x=>x[0]===k)||[0,''])[1]).filter(Boolean);
+function renderNotes(){
+  const box=$('#notesv');let v='';try{v=localStorage.getItem('tf_notes')||'';}catch(e){}
+  box.innerHTML=`<div class="card"><textarea id="notesta" style="width:100%;min-height:60vh;font-size:16px;line-height:1.4" placeholder="Scrie aici ce vrei să ții minte: idei pentru teste, ce trebuie pregătit, observații despre copii…">${esc(v)}</textarea><div class="mut" id="notesst" style="margin-top:4px">Se salvează singur, pe acest telefon.</div></div>`;
+  $('#notesta').oninput=e=>{try{localStorage.setItem('tf_notes',e.target.value);$('#notesst').textContent='Salvat.';}catch(x){$('#notesst').textContent='Nu s-a putut salva.';}};
+}
+function renderInfo(){
+  const box=$('#infov'),kb=$('#key'),t=activeTest();
+  if(!infoOpen||!t){
+    infoOpen=false;kb.innerHTML='';
+    $('#bigtitle').innerHTML=`<div class="bt">Teste</div><div class="bs">Alege un test și setează-i baremul</div>`;
+    const L=st.tests.slice().sort((a,b)=>b.date-a.date);
+    box.innerHTML=`<button class="btn" id="tnew">➕ Test nou</button>`+(L.length?L.map(x=>{
+      const used=GROUPS.filter(g=>st.people.some(p=>p.name&&p.group===g)),miss=x.sim?used.filter(g=>!(x.keys&&x.keys[g]&&hasKey(x.keys[g]))):[];
+      const set=x.lay===2&&(x.sim?(used.length?!miss.length:Object.values(x.keys||{}).some(hasKey)):hasKey(x.key||emptyKey()));
+      return `<div class="card trow" data-t="${x.id}" style="margin:8px 0;cursor:pointer"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(x.title)}</b>${x.id===st.active?'<span class="mut">(activ)</span>':''}</div>
+      <div class="mut">${fmtDate(x.date)} · ${x.results.length} rezultate${x.sim?' · simulare':''}${x.lay!==2?' · foaie veche':''}</div>
+      ${tagsOf(x).length?`<div style="margin-top:4px">${tagsOf(x).map(l=>`<span class="chip on" style="padding:2px 10px;font-size:13px;margin-right:4px">${l}</span>`).join('')}</div>`:''}${x.desc?`<div style="margin-top:4px;white-space:pre-wrap">${esc(x.desc.length>120?x.desc.slice(0,120)+'…':x.desc)}</div>`:''}
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><div style="flex:1;font-weight:700;color:var(${set?'--ok':'--bad'})">${x.lay!==2?'Barem nemodificabil':set?'✓ Barem setat':(x.sim&&miss.length&&miss.length<used.length+0?'Barem lipsă la grupele: '+miss.join(', '):x.sim&&miss.length?'Barem lipsă la grupele: '+miss.join(', '):'Barem nesetat')}</div><button class="btn sm" data-res="${x.id}" style="margin:0">📋 Rezultate</button><button class="btn sec sm" data-snd="${x.id}" style="margin:0">📤 Trimite</button></div></div>`;}).join(''):'<div class="card mut" style="margin-top:8px">Nu ai niciun test încă. Apasă „Test nou”.</div>');
+    $('#tnew').onclick=()=>{
+      if($('#tnewbox'))return;
+      const d=document.createElement('div');d.className='card';d.id='tnewbox';
+      const v={book:'1 Samuel',from:0,to:0,full:false};let sim=false;
+      d.innerHTML=`<b>Test nou</b>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700"><input type="checkbox" id="tnsim" style="width:22px;height:22px"> Simulare (conținut și barem pe grupă)</label>
+        <div id="tnsimbox" style="display:none"><input id="tnt" placeholder="Titlul simulării (ex. Simulare 1)" style="width:100%;margin-top:6px"></div>
+        <div id="tnpick" style="margin-top:6px"></div>
+        <label class="mut" style="display:block;margin-top:8px">Data testului</label><input type="date" id="tndate" value="${dstr(Date.now())}" style="width:100%">
+        <div class="mut" id="tnprev" style="margin-top:6px"></div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="tnok" style="flex:1;margin:0">Creează testul</button><button class="btn sec" id="tnno" style="margin:0">Renunță</button></div>`;
+      $('#tnew').after(d);
+      const prev=()=>{$('#tnprev').textContent=sim?'':(contLabel(v)?'Titlu: '+titleOf(v):'');};
+      const titleOf=x=>x.full?x.book+' (completă)':x.book+(x.from?' '+x.from+(x.to&&x.to!==x.from?'-'+x.to:''):'');
+      const mount=()=>pickerMount($('#tnpick'),v,prev,{three:!TUNET&&!sim});
+      mount();prev();
+      $('#tnsim').onchange=e=>{sim=e.target.checked;$('#tnsimbox').style.display=sim?'':'none';$('#tnpick').style.display=sim?'none':'';prev();if(!sim)mount();};
+      $('#tnno').onclick=()=>d.remove();
+      const go=()=>{
+        let title;
+        if(sim){title=$('#tnt').value.trim();if(!title){toast('Scrie titlul simulării.');return;}}
+        else{if(!v.book){toast('Alege sau scrie cartea.');return;}if(!v.full&&!v.from){toast('Scrie de la ce capitol începe testul, sau bifează „Cartea completă”.',5000);return;}title=titleOf(v);addBook(v.book);}
+        if(!newTest(title))return;st.draftDate=fromDstr($('#tndate').value)||null;const T=ensureTest();if(sim){T.sim=true;T.keys=T.keys||{};T.quizzes=T.quizzes||{};T.cont=T.cont||{};}
+        save();infoOpen=true;renderInfo();window.scrollTo(0,0);};
+      $('#tnok').onclick=go;
+    };
+    box.querySelectorAll('[data-snd]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=st.tests.find(z=>z.id===b.dataset.snd);if(!x)return;openTest(x);show('send');});
+    box.querySelectorAll('[data-res]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=st.tests.find(z=>z.id===b.dataset.res);if(!x)return;openTest(x);show('list');});
+    box.querySelectorAll('.trow').forEach(r=>r.onclick=()=>{
+      const x=st.tests.find(z=>z.id===r.dataset.t);if(!x)return;
+      if(x.lay!==2){toast('Testul acesta are foaia veche; baremul lui nu se mai poate schimba.',5000);return;}
+      openTest(x);infoOpen=true;renderInfo();window.scrollTo(0,0);});
+    return;
+  }
+  $('#bigtitle').innerHTML=`<div class="bt">${esc(t.title)}</div><div class="bs">${fmtDate(t.date)} · ${t.results.length} rezultate · maxim ${t.max||maxTotal()}</div>`;
+  const SM=isSim(t);
+  box.innerHTML=`<div style="display:flex;gap:8px;margin:0 0 8px"><button class="btn sec sm" id="tback" style="margin:0">← Toate testele</button><button class="btn sm" id="tres" style="margin:0">📋 Rezultate</button><button class="btn sec sm" id="tsnd" style="margin:0">📤 Trimite</button></div>
+  <div class="card"><b>Tipul testului</b>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-weight:700"><input type="checkbox" id="simchk" ${SM?'checked':''} style="width:24px;height:24px"> Simulare — barem diferit pentru fiecare grupă</label>
+    <label class="mut" style="display:block;margin-top:10px">Data testului</label><input type="date" id="tdate" value="${dstr(t.date)}" style="width:100%">
+    <div class="mut" style="margin-top:4px">${SM?'Fiecare copil este notat cu baremul grupei lui. Alegi grupa mai jos și îi setezi baremul.':'Un singur barem pentru toți copiii.'}</div></div>`;
+  box.insertAdjacentHTML('beforeend',`<div class="card"><b>Descriere</b>
+    <div style="margin-top:6px">${TAGS.map(([k,l])=>`<button type="button" class="chip ${(t.tags||[]).includes(k)?'on':''}" data-tag="${k}" style="margin:2px">${l}</button>`).join('')}</div>
+    <textarea id="tdesc" rows="3" maxlength="600" placeholder="Descriere (ex. ce capitole se repetă, unde și când se dă testul…)" style="width:100%;margin-top:6px">${esc(t.desc||'')}</textarea></div>`);
+  box.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{t.tags=t.tags||[];const k=b.dataset.tag,i=t.tags.indexOf(k);if(i>=0)t.tags.splice(i,1);else t.tags.push(k);b.classList.toggle('on',i<0);save();});
+  $('#tdesc').oninput=e=>{t.desc=e.target.value.slice(0,600);save();};
+  $('#tres').onclick=()=>show('list');
+  $('#tsnd').onclick=()=>show('send');
+  $('#tdate').onchange=e=>{const ms=fromDstr(e.target.value);if(!ms){renderInfo();return;}t.date=ms;save();renderInfo();toast('Data testului: '+fmtDate(ms));};
+  $('#tback').onclick=()=>{infoOpen=false;renderInfo();window.scrollTo(0,0);};
+  $('#simchk').onchange=e=>{
+    const T=ensureTest();
+    if(e.target.checked){
+      T.sim=true;T.keys=T.keys||{};T.quizzes=T.quizzes||{};
+      const base=T.key||st.key;
+      if(hasKey(base)&&!GROUPS.some(g=>T.keys[g]&&hasKey(T.keys[g])))GROUPS.forEach(g=>{T.keys[g]=clone(base);if(T.quiz)T.quizzes[g]=clone(T.quiz);});
+      toast('Simulare pornită. Baremul de până acum a fost copiat în toate grupele; modifică-l pe fiecare mai jos.',7000);
+    }else{
+      if(!confirm('Opresc simularea? Se folosește din nou un singur barem (cel vechi, de dinainte de simulare). Baremele pe grupe se păstrează, dar nu se mai folosesc.')){e.target.checked=true;return;}
+      T.sim=false;
+    }
+    save();renderInfo();
+  };
+  renderKey();
+}
+function renderSend(){
+  const box=$('#sendv'),txt=shareText();
+  box.innerHTML=`<div class="card"><div class="mut">Test: <b>${esc(st.settings.title)}</b> · ${R().length} rezultate</div>
+    <label class="mut" style="display:block;margin-top:6px">Ordinea în mesaj</label>
+    <select id="sort2"><option value="time">${TUNET?'Ordinea introducerii':'Ordinea scanării'}</option><option value="list">Ordinea din listă</option><option value="name">După nume</option><option value="group">După grupă</option><option value="score">După scor</option></select>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:10px"><input type="checkbox" id="ghdr" ${grpHdr?'checked':''} style="width:22px;height:22px"> Pe grupe, cu antet pentru fiecare grupă${''}</label>
+    <div class="mut" style="margin-top:2px">La simulări, antetul arată și cartea și capitolele grupei. În interiorul grupei, copiii rămân în ordinea aleasă mai sus.</div></div>
+  <div class="card"><div class="mut">Așa va arăta mesajul</div>
+    <pre style="white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;padding:10px;max-height:44vh;overflow:auto;margin:6px 0">${esc(txt)}</pre>
+    <button class="btn" id="cp">Copiază pentru WhatsApp</button>
+    ${navigator.share?'<button class="btn sec" id="sh">Trimite…</button>':''}
+    ${shareOptHtml()}</div>
+  <div class="card mut">Cardul pentru părinți se trimite din fila <b>Familii</b>.</div>`;
+  $('#ghdr').onchange=e=>{grpHdr=e.target.checked;try{localStorage.setItem('tf_grphdr_'+APP,grpHdr?'1':'0');}catch(x){}renderSend();};
+  $('#sort2').value=sortMode;$('#sort2').onchange=e=>{sortMode=e.target.value;renderSend();};
+  wireShareOpt();
+  $('#cp').onclick=()=>copyText(txt);
+  if($('#sh'))$('#sh').onclick=()=>navigator.share({text:txt}).catch(()=>{});
+}
+// ---------- families: create them here, put the children in them, send the card ----------
+function renderFams(){
+  const box=$('#famv'),inFam=new Set(st.people.filter(p=>p.fam).map(p=>p.fam));
+  const free=st.people.map((p,i)=>({i:i+1,p})).filter(x=>x.p.name&&!famOf(x.p));
+  const memb=f=>st.people.map((p,i)=>({i:i+1,p})).filter(x=>x.p.fam===f.id&&x.p.name);
+  box.innerHTML=`<div class="card mut">Creezi familia o singură dată, în aplicația aceasta și în cealaltă. Numărul se scrie „123 456 789” (se adaugă +40). Un copil intră într-o singură familie.</div>
+  ${FAMS.map((f,k)=>`<div class="card"><input data-fn="${k}" value="${esc(f.name)}" placeholder="Familia (ex. Popescu)" style="font-weight:700">
+    <div class="row"><input data-fp="${k}.0" inputmode="tel" value="${esc(f.ph[0])}" placeholder="Părinte 1 · 123 456 789"><input data-fp="${k}.1" inputmode="tel" value="${esc(f.ph[1])}" placeholder="Părinte 2 (opțional)"></div>
+    <div style="margin-top:8px">${memb(f).map(x=>`<div class="row" style="align-items:center;margin:4px 0"><span style="flex:1">${esc((x.p.emoji?x.p.emoji+' ':'')+x.p.name)} <span class="mut">${esc(x.p.group)}</span></span><button class="btn sec sm" data-frm="${x.i}" style="margin:0">✕</button></div>`).join('')||'<div class="mut">Niciun copil încă.</div>'}</div>
+    <select data-fadd="${esc(f.id)}" style="margin-top:6px"><option value="">➕ Adaugă un copil…</option>${free.map(x=>`<option value="${x.i}">${esc((x.p.emoji?x.p.emoji+' ':'')+x.p.name)}${x.p.group?' · '+esc(x.p.group):''}</option>`).join('')}</select>
+    <button class="btn sec sm" data-fd="${k}" style="margin:8px 0 0">Șterge familia</button></div>`).join('')}
+  <button class="btn" id="famadd">➕ Familie nouă</button>
+  <div class="card" id="famsend"><b>📤 Trimite cardul unei familii</b>
+    <div class="mut">Alegi familia, iar cardul cu toți copiii ei se copiază și se deschide WhatsApp la părinți.</div>
+    <select id="fsel">${FAMS.filter(f=>memb(f).length).map(f=>`<option value="${esc(f.id)}">${esc(f.name||'(fără nume)')} · ${memb(f).length} copii</option>`).join('')||'<option value="">— nicio familie cu copii —</option>'}</select>
+    <button class="btn" id="fgo">Pregătește trimiterea</button></div>`;
+  box.querySelectorAll('[data-fn]').forEach(i=>i.oninput=()=>{FAMS[+i.dataset.fn].name=i.value;saveFams();});
+  box.querySelectorAll('[data-fp]').forEach(i=>i.oninput=()=>{const [k,j]=i.dataset.fp.split('.');FAMS[+k].ph[+j]=i.value;saveFams();});
+  box.querySelectorAll('[data-fadd]').forEach(sel=>sel.onchange=()=>{if(!sel.value)return;st.people[+sel.value-1].fam=sel.dataset.fadd;save();renderFams();});
+  box.querySelectorAll('[data-frm]').forEach(b=>b.onclick=()=>{st.people[+b.dataset.frm-1].fam='';save();renderFams();});
+  box.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{const f=FAMS[+b.dataset.fd];if(!confirm('Ștergi familia „'+(f.name||'fără nume')+'”? Copiii rămân, dar fără familie.'))return;st.people.forEach(p=>{if(p.fam===f.id)p.fam='';});FAMS.splice(+b.dataset.fd,1);saveFams();save();renderFams();});
+  $('#famadd').onclick=()=>{FAMS.push({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:'',ph:['','']});saveFams();renderFams();window.scrollTo(0,document.body.scrollHeight);};
+  $('#fgo').onclick=()=>{const v=$('#fsel').value;if(!v){toast('Nicio familie cu copii încă.');return;}openFamilyCard(v);};
 }
 function renderList(){
   const box=$('#list'),res=sortedResults();
   const act=activeTest();
-  box.innerHTML=`<div class="card"><div class="mut">Test activ (aici se adaugă rezultatele noi)</div>
-    <select id="tsel">${st.tests.slice().sort((a,b)=>a.date-b.date).map(t=>`<option value="${t.id}" ${act&&act.id===t.id?'selected':''}>${esc(t.title)} · ${fmtDate(t.date)} · ${t.results.length} rezultate</option>`).join('')}${act?'':`<option value="" selected>${esc(st.settings.title)} · test nou</option>`}<option value="__new">➕ Test nou…</option></select>
-    <label class="mut" style="display:block;margin-top:8px">Data testului</label>
-    <input type="date" id="tdate" value="${dstr(act?act.date:(st.draftDate||Date.now()))}">
-    <div class="mut" style="margin-top:6px">${TUNET?'Testele sunt legate de titlu: dacă pui același titlu ca la un test vechi, ești din nou în acel test.':'Testele sunt legate de titlu + capitole: dacă le pui la fel ca la un test vechi, ești din nou în acel test.'}</div></div>
+  box.innerHTML=`<div class="card" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><div class="mut">Testul deschis</div><b>${act?esc(act.title):esc(st.settings.title)+' · test nou'}</b>${act?`<div class="mut">${fmtDate(act.date)} · ${act.results.length} rezultate</div>`:''}</div><button class="btn sec sm" id="tochg" style="margin:0">← Teste</button></div>
   ${TUNET?quickHtml():''}
   <div class="card">
     <select id="sort"><option value="time">${TUNET?'Ordinea introducerii':'Ordinea scanării'}</option><option value="list">Ordinea din listă</option><option value="name">După nume</option><option value="group">După grupă</option><option value="score">După scor</option></select>
     <button class="btn sec" id="dirbtn">${TUNET?'➕ Notă cu bonus (formular)':'➕ Notă directă (fără răspunsuri)'}</button>
-    <button class="btn" id="cp">Copiază pentru WhatsApp</button>
-    ${navigator.share?'<button class="btn sec" id="sh">Trimite…</button>':''}
-    ${shareOptHtml()}
+    <button class="btn sec" id="gosend">📤 Trimite rezultatele…</button>
   </div>
   <div class="card">${res.length?(R().length?'<div class="mut" style="margin-bottom:4px">Atinge un rezultat ca să-l corectezi · trage-l spre stânga ca să-l ștergi</div>':'<div class="mut" style="margin-bottom:4px">Niciun rezultat încă.</div>')+res.map(e=>e.absent?`<div class="arow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span></div><div class="row"><span class="dot" style="background:var(--line)"></span><b class="mut">absent</b></div></div>`:`<div class="swipe" data-idx="${e.idx}"><div class="sbg">Șterge</div><div class="srow"><div><b>${esc(pname(e.idx))}</b> <span class="mut">${esc(st.people[e.idx-1].group)}</span><div class="mut">${e.direct?'notă directă':e.scores.join(' / ')}${e.bonus?' · bonus '+(e.bonus>0?'+':'')+e.bonus:''}${e.cls?' · clasă '+fmtP(e.cls):''}${e.issues?' · '+e.issues+' neclare':''}</div></div><div class="row"><span class="dot" style="background:${scoreColor(e.total)}"></span><b>${e.total}/${maxTotal()}</b></div></div></div>`).join(''):'<div class="mut">Niciun rezultat încă.</div>'}</div>
   ${statsHtml()+importHtml()}
@@ -1045,23 +1269,10 @@ function renderList(){
   $('#dirbtn').onclick=()=>startDirect(0);
   if(TUNET)wireQuick();wireStats();wireImport();
   $('#sort').value=sortMode;$('#sort').onchange=e=>{sortMode=e.target.value;renderList();};
-  wireShareOpt();
-  $('#cp').onclick=()=>copyText(shareText());
-  if($('#sh'))$('#sh').onclick=()=>navigator.share({text:shareText()}).catch(()=>{});
+  $('#gosend').onclick=()=>show('send');
   box.querySelectorAll('.swipe').forEach(el=>{const idx=+el.dataset.idx;
     wireSwipe(el,()=>editSaved(idx),()=>{if(confirm('Ștergi rezultatul lui '+pname(idx)+'?')){const T=activeTest();T.results=T.results.filter(x=>x.idx!==idx);save();renderList();return true;}return false;});});
-  $('#tdate').onchange=e=>{
-    const ms=fromDstr(e.target.value);if(!ms){renderList();return;}
-    const t=activeTest();if(t)t.date=ms;else st.draftDate=ms;
-    save();renderList();toast('Data testului: '+fmtDate(ms));
-  };
-  $('#tsel').onchange=e=>{
-    const v=e.target.value;
-    if(v==='__new'){newTest();renderList();return;}
-    const t=st.tests.find(x=>x.id===v);
-    if(t&&t!==activeTest()){openTest(t);toast(`Test deschis: ${t.title}. Baremul lui a fost încărcat.`,5000);}
-    renderList();
-  };
+  $('#tochg').onclick=()=>{infoOpen=false;show('info');};
   if($('#clr'))$('#clr').onclick=()=>{if(confirm('Ștergi TOATE rezultatele acestui test? Copiază lista înainte dacă ai nevoie de ea.')){activeTest().results=[];save();renderList();}};
 }
 // swipe left to delete (pointer events, no library); a plain tap opens the result for correction
@@ -1179,23 +1390,6 @@ function renderProgress(){
 }
 
 // ---------- people ----------
-let famOpen=false;
-function famsHtml(){
-  return `<details class="card" id="fams" ${famOpen?'open':''}><summary><b>Familii</b> <span class="mut">(${FAMS.length}) · comune pentru Fulger și Tunet</span></summary>
-    <div class="mut" style="margin:6px 0">Pune numărul ca „123 456 789” — aplicația adaugă singură +40. Un părinte e de ajuns. Copiii se leagă de familie mai jos, la fiecare copil.</div>
-    ${FAMS.map((f,k)=>`<div class="card" style="margin:6px 0;padding:8px"><input data-fn="${k}" value="${esc(f.name)}" placeholder="Familia (ex. Popescu)">
-      <div class="row"><input data-fp="${k}.0" inputmode="tel" value="${esc(f.ph[0])}" placeholder="Părinte 1 · 123 456 789"><input data-fp="${k}.1" inputmode="tel" value="${esc(f.ph[1])}" placeholder="Părinte 2 (opțional)"></div>
-      <button class="btn sec sm" data-fd="${k}" style="margin:6px 0 0">Șterge familia</button></div>`).join('')}
-    <button class="btn sm" id="famadd">➕ Familie nouă</button></details>`;
-}
-function wireFams(){
-  const d=$('#fams');if(!d)return;
-  d.ontoggle=()=>{famOpen=d.open;};
-  d.querySelectorAll('[data-fn]').forEach(i=>i.oninput=()=>{FAMS[+i.dataset.fn].name=i.value;saveFams();});
-  d.querySelectorAll('[data-fp]').forEach(i=>i.oninput=()=>{const [k,j]=i.dataset.fp.split('.');FAMS[+k].ph[+j]=i.value;saveFams();});
-  d.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{const f=FAMS[+b.dataset.fd];if(!confirm('Ștergi familia „'+(f.name||'fără nume')+'”? Copiii rămân, dar fără familie.'))return;st.people.forEach(p=>{if(p.fam===f.id)p.fam='';});FAMS.splice(+b.dataset.fd,1);saveFams();save();famOpen=true;renderPeople();});
-  $('#famadd').onclick=()=>{FAMS.push({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:'',ph:['','']});saveFams();famOpen=true;renderPeople();};
-}
 // ---------- card for parents (picture drawn by the app, copied to the clipboard) ----------
 function drawCard(i){
   const tests=testSeries(),CA=classAvg(tests),p=st.people[i-1];
@@ -1243,7 +1437,22 @@ function drawCard(i){
 let cardState=null;
 function openCard(i){
   const cv=drawCard(i);if(!cv){toast('Copilul nu are încă niciun rezultat.');return;}
-  const p=st.people[i-1],f=famOf(p),phones=f?f.ph.filter(x=>x.trim()):[];
+  showCardOverlay(cv,famOf(st.people[i-1]));
+}
+function openFamilyCard(fid){
+  const f=FAMS.find(x=>x.id===fid);if(!f)return;
+  const kids=st.people.map((p,i)=>({p,i:i+1})).filter(x=>x.p.fam===fid&&x.p.name);
+  const cvs=[],miss=[];kids.forEach(k=>{const c=drawCard(k.i);if(c)cvs.push(c);else miss.push(k.p.name);});
+  if(!cvs.length){toast(kids.length?'Niciun copil din familie nu are încă rezultat.':'Familia nu are copii. Adaugă-i în lista familiei.',5000);return;}
+  const BH=cvs.length>1?110:0,W=900,H=BH+cvs.reduce((a,c)=>a+c.height,0);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  c.fillStyle='#eef2f7';c.fillRect(0,0,W,H);
+  if(BH){c.fillStyle='#1e40af';c.fillRect(0,0,W,BH);c.fillStyle='#fff';c.font='700 48px -apple-system,Arial,sans-serif';c.textBaseline='middle';c.fillText('Familia '+f.name,44,BH/2+4);}
+  let y=BH;cvs.forEach(x=>{c.drawImage(x,0,y);y+=x.height;});
+  showCardOverlay(cv,f,miss);
+}
+function showCardOverlay(cv,f,miss){
+  const phones=f?f.ph.filter(x=>x.trim()):[];
   const blobP=new Promise(r=>cv.toBlob(r,'image/png'));
   let copied='…';
   const ov=document.createElement('div');ov.id='cardov';
@@ -1251,7 +1460,8 @@ function openCard(i){
   ov.innerHTML=`<div class="card" style="max-width:420px;width:100%;margin:auto"><img src="${cv.toDataURL('image/png')}" style="width:100%;border-radius:12px"><div id="cst" class="mut" style="margin:8px 0">Se copiază imaginea…</div>
     <button class="btn" id="ccopy">📋 Copiază imaginea</button>
     ${phones.map((ph,k)=>`<a class="btn sec" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum(ph)}">💬 Deschide WhatsApp${phones.length>1?' · părinte '+(f.ph.indexOf(ph)+1):''} (+${waNum(ph)})</a>`).join('')}
-    ${f?(phones.length?'':'<div class="mut">Familia nu are număr de telefon. Adaugă-l la Familii.</div>'):'<div class="mut">Copilul nu are familie. Alege una sub nume, în Persoane.</div>'}
+    ${miss&&miss.length?`<div class="mut">Fără rezultat (nu sunt pe card): ${esc(miss.join(', '))}</div>`:''}
+    ${f?(phones.length?'':'<div class="mut">Familia nu are număr de telefon. Adaugă-l în fila Familii.</div>'):'<div class="mut">Copilul nu are familie. Creeaz-o în fila Familii.</div>'}
     ${navigator.canShare?'<button class="btn sec" id="cshare">Partajează…</button>':''}
     <button class="btn sec" id="cclose">Închide</button>
     <div class="mut">În chat ții apăsat în câmpul de mesaj → „Lipește” → trimite.</div></div>`;
@@ -1267,15 +1477,102 @@ function openCard(i){
   if($('#cshare'))$('#cshare').onclick=async()=>{const b=await blobP;const file=new File([b],'rezultat.png',{type:'image/png'});try{await navigator.share({files:[file]});}catch(e){}};
   ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
 }
+const EMOC=[["Animale", "🐱 🐶 🐰 🐎 🐬 🐙 🦀 🐠 🐝 🐞 🦋 🦜 🦚 🦢"], ["Animale puternice", "🐯 🐆 🐺 🦊 🐻 🐼 🦅 🦈 🦏 🐘 🦓"], ["Fețe și personaje", "😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂 🙃 😉 😋 🤗 🤔 😏 😌 😳 🤭 🥺 😬 😎 🥳 🤠 😇 🤖 😺 🤩 👸 🤴"], ["Vechiul Testament", "⚔️ 🗡️ 🛡️ 🏹 🏰 🏛️ 🧱 🏺 📜 📖 🕎 🐑 🐏 🐐 🐪 🐫 🌾 ⛺ 🏔️ 🌊 👑 🎺 🔥 🌈 🐳 🦁 🍇 🍎 🍯 🌳 🌿"], ["Noul Testament", "✝️ 👼 🕊️ 🎣 🐟 🌅 🌄 👣 🙏 🌠 🌟 🍞 🔑 ⚓ 🚢 ⛵ 🌱"], ["Flori și natură", "🌸 🌹 🌷 🌼 🌺 💐 🏵️ 🌻 🍀 ☘️ 🍁 🍂 🌵 🌴 🌲"], ["Soare și lumină", "☀️ 🌞 🌤️ ⛅ 🌙 🌝 🌛 💫 ⭐ ⚡ ☄️ ✨ 💡 🕯️ 🎆 🎇 🏮"], ["Vreme și anotimpuri", "☁️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ⛄ ☃️ ☔ 🌪️ 🌬️ 🌫️ 🌋 ⛱️"], ["Fructe și mâncare", "🍓 🍉 🍊 🍋 🍍 🥝 🍐 🥭 🥥 🍏 🥜 🥐 🥨 🧀 🍳 🥞 🍔 🍟 🍕 🌮 🌯 🥪 🍝 🍜 🍣 🍙 🥟 🍗 🍖 🥓 🥯"], ["Dulciuri și băuturi", "🍦 🍧 🍨 🍩 🍪 🎂 🧁 🍰 🥧 🍮 🍫 🍬 🍭 🍡 🍢 🍿 ☕ 🥤"], ["Vehicule", "🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚚 🚛 🚐 🚜 🏍️ 🛵 🚲 🛴 🛹 🚂 🚃 🚡 ✈️ 🛩️ 🚁 🚀 🛸 🚤 🛶 🚧"], ["Sport și jocuri", "⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🏒 🎳 ⛳ 🥊 🥋 🎯 🏆 🎮 🕹️ 🧩 🎈 🧸"], ["Muzică", "🎸 🎻 🥁 🎹 🎷 🪕 🪘 🎤 📯 🎧 🎼 🎵 🎶"], ["Unelte și științe", "🔨 🔧 🪛 🪚 🪓 ⚒️ 🔩 🧰 ⛏️ 🧲 🔬 🔭 📐 ✏️ 🖌️ ✂️"], ["Meserii și locuri de muncă", "💻 🖥️ ⌨️ 🖱️ 💾 📱 📞 🔌 🔋 ⚕️ 🧪 ⚗️ 🌡️ 📚 🎓 📏 🧯 🏗️ 🎨 🎬 🎥 🎙️ 📮 📦 🛒 ⚖️ 🧵 🧮 💼 📋 🗺️ 🌍 🐾"], ["Haine și accesorii", "🎩 👒 🧢 👓 🕶️ 🎒 👟 👠 👡 👢 🩰 🧤 🧣 👗 👜 👛 ⌚ 💍 💎 🎀 ☂️ 📷 🔦 🧭 🔔"]].map(([t,e])=>[t,e.split(' ')]);
+const EMO=EMOC.flatMap(c=>c[1]);
+function emojiMsg(onlyFree){
+  const used=new Set(st.people.map(p=>p.emoji).filter(Boolean));
+  let n=0;const out=[];
+  EMOC.forEach(([t,L])=>{
+    const it=L.map(e=>[++n,e]).filter(x=>!onlyFree||!used.has(x[1]));
+    if(!it.length)return;
+    const rows=[];for(let i=0;i<it.length;i+=4)rows.push(it.slice(i,i+4).map(x=>x[0]+' '+x[1]).join('   '));
+    out.push('*'+t+'*\n'+rows.join('\n'));
+  });
+  return 'Alege-ți un emoji! Scrie-mi numărul lui:\n\n'+out.join('\n\n');
+}
+const dbUrl=()=>{try{return localStorage.getItem('tf_emojidb')||'';}catch(e){return '';}};
+function emojiCardHtml(){
+  const names=st.people.map((p,i)=>({p,i})).filter(x=>x.p.name&&!x.p.emoji);
+  return `<div class="card"><b>Emoji pentru copii</b>
+    <div class="mut" style="margin:2px 0 6px">Trimiți lista numerotată pe WhatsApp; copiii răspund cu numărul, iar tu îl pui mai jos. Numerele rămân mereu aceleași.</div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="emfree" checked style="width:22px;height:22px"> Doar emoji-urile încă libere</label>
+    <pre id="emprev" style="white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;padding:10px;max-height:30vh;overflow:auto;margin:8px 0"></pre>
+    <button class="btn" id="emcp">Copiază pentru WhatsApp</button>${navigator.share?'<button class="btn sec" id="emsh">Trimite…</button>':''}
+    <div style="margin-top:10px"><b>Pune emoji după număr</b>
+      <div style="display:flex;gap:8px;margin-top:6px"><select id="emwho" style="flex:1"><option value="">— copil fără emoji —</option>${names.map(x=>`<option value="${x.i}">${esc(x.p.name)}${x.p.group?' · '+esc(x.p.group):''}</option>`).join('')}</select><input id="emnum" type="number" min="1" max="${EMO.length}" inputmode="numeric" placeholder="nr." style="width:70px"><button class="btn sm" id="emset" style="margin:0;width:auto;padding:8px 14px">Pune</button></div>
+      <div class="mut" id="emmsg" style="margin-top:4px"></div></div>
+    <details style="margin-top:12px"><summary><b>Importă alegerile primite pe WhatsApp</b></summary>
+      <div class="mut" style="margin:6px 0">Copiii aleg pe pagina <b>emoji.html</b> și îți trimit un mesaj cu linia „EM|Nume|emoji”. Lipește aici mesajele primite (poți lipi mai multe odată).</div>
+      <label class="mut" style="display:block;margin-top:6px">Adresa bazei de date (din emoji-baza.txt)</label>
+      <input id="emdb" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(dbUrl())}" style="width:100%">
+      <button class="btn sec sm" id="emdbgo" style="margin:6px 0">☁️ Încarcă din baza de date</button>
+      <div class="mut" style="margin-top:6px">Sau lipește mesaje primite pe WhatsApp:</div>
+      <textarea id="emimp" rows="4" placeholder="EM|Ana Popescu|🦋" style="width:100%"></textarea>
+      <button class="btn sm" id="emimpgo" style="margin:6px 0">Verifică mesajele</button><div id="emimpout"></div></details></div>`;
+}
+function wireEmojiCard(){
+  const prev=()=>{$('#emprev').textContent=emojiMsg($('#emfree').checked);};
+  $('#emfree').onchange=prev;prev();
+  $('#emcp').onclick=()=>copyText(emojiMsg($('#emfree').checked));
+  if($('#emsh'))$('#emsh').onclick=()=>navigator.share({text:emojiMsg($('#emfree').checked)}).catch(()=>{});
+  $('#emdbgo').onclick=async()=>{
+    const u=$('#emdb').value.trim();
+    if(!/^https:\/\//.test(u)){toast('Lipește adresa bazei de date (începe cu https://).',5000);return;}
+    try{localStorage.setItem('tf_emojidb',u);}catch(e){}
+    $('#emdbgo').textContent='Se încarcă…';
+    try{
+      const r=await fetch(u+(u.includes('?')?'&':'?')+'action=list&t='+Date.now()),d=await r.json();
+      const L=(d.rows||[]).filter(x=>x.name&&x.emoji).map(x=>'EM|'+x.name+'|'+x.emoji).join('\n');
+      if(!L){toast('Baza de date nu are încă nicio alegere.',5000);}
+      else{$('#emimp').value=L;$('#emimpgo').click();}
+    }catch(e){toast('Nu m-am putut conecta la baza de date. Verifică adresa și internetul.',6000);}
+    $('#emdbgo').textContent='☁️ Încarcă din baza de date';
+  };
+  $('#emimpgo').onclick=()=>{
+    const nrm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+    const rows=[],seen=new Set(),re=/EM\|([^|\n]*)\|([^|\n]+)/g;let m;
+    while((m=re.exec($('#emimp').value))){
+      const name=m[1].trim(),e=m[2].trim(),r={name,e,msg:'',idx:-1,ok:false};
+      if(!EMO.includes(e)){r.msg='Emoji necunoscut.';rows.push(r);continue;}
+      const hit=st.people.map((p,i)=>({p,i})).filter(x=>x.p.name&&nrm(x.p.name.replace(/\(demo\)/i,''))===nrm(name));
+      r.idx=hit.length===1?hit[0].i:-1;
+      const by=st.people.findIndex((p,i)=>p.emoji===e&&i!==r.idx);
+      if(seen.has(e)){r.msg='Același emoji a fost ales de altcineva în aceste mesaje.';rows.push(r);continue;}
+      if(by>=0){r.msg='Emoji deja la '+st.people[by].name+'.';rows.push(r);continue;}
+      if(hit.length>1){r.msg='Există mai mulți copii cu numele acesta.';rows.push(r);continue;}
+      if(r.idx<0&&!name){r.msg='Fără nume.';rows.push(r);continue;}
+      r.ok=true;r.msg=r.idx>=0?'Se pune la '+st.people[r.idx].name+'.':'Nu e în listă: se adaugă un copil nou.';seen.add(e);rows.push(r);
+    }
+    const out=$('#emimpout');
+    if(!rows.length){out.innerHTML='<div class="mut">Nu am găsit nicio linie EM|Nume|emoji.</div>';return;}
+    out.innerHTML=rows.map((r,i)=>`<label class="card" style="margin:6px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" data-r="${i}" ${r.ok?'checked':'disabled'} style="width:22px;height:22px"><span style="font-size:26px">${esc(r.e)}</span><span style="flex:1"><b>${esc(r.name)||'(fără nume)'}</b><div class="${r.ok?'mut':'bad'}" style="font-size:13px">${esc(r.msg)}</div></span></label>`).join('')+'<button class="btn" id="emapply">Aplică cele bifate</button>';
+    $('#emapply').onclick=()=>{
+      let n=0,add=0,full=0;
+      out.querySelectorAll('[data-r]:checked').forEach(c=>{const r=rows[+c.dataset.r];
+        if(r.idx>=0){st.people[r.idx].emoji=r.e;n++;}
+        else{const f=st.people.findIndex(p=>!p.name);if(f<0){full++;return;}st.people[f].name=r.name;st.people[f].emoji=r.e;add++;}});
+      save();const keep=window.scrollY;renderPeople();window.scrollTo(0,keep);
+      toast(`Emoji puse: ${n}`+(add?`, copii adăugați: ${add}`:'')+(full?`, fără loc: ${full}`:'')+'.',6000);
+    };
+  };
+  $('#emset').onclick=()=>{
+    const w=$('#emwho').value,n=Math.round(+$('#emnum').value);
+    if(w===''){$('#emmsg').textContent='Alege copilul.';return;}
+    if(!(n>=1&&n<=EMO.length)){$('#emmsg').textContent='Numărul trebuie să fie între 1 și '+EMO.length+'.';return;}
+    const e=EMO[n-1],by=st.people.findIndex((p,i)=>p.emoji===e&&i!==+w);
+    if(by>=0){$('#emmsg').textContent=e+' este deja la '+st.people[by].name+'. Alege alt număr.';return;}
+    st.people[+w].emoji=e;save();const keep=window.scrollY;renderPeople();window.scrollTo(0,keep);
+  };
+}
 function renderPeople(){
   const box=$('#people');
   const all=testSeries(),on=st.settings.charts!==false,series=on?all:[];
   const shown=TUNET?Math.min(NP,Math.max(10,(st.people.map((p,i)=>p.name?i+1:0).reduce((a,b)=>Math.max(a,b),0))+5+(renderPeople.more||0))):NP;
   box.innerHTML=`<div class="card mut">${TUNET?'Scrie numele copiilor și grupa (0-1, 2-3, 4-5). Foaia scanată are cod doar pentru primele 31 de persoane; pentru ceilalți alegi copilul din listă după scanare. Notele se pot și introduce direct.':'Fiecare persoană are cifrele din căsuța gri. Elevul completează exact acele cerculețe la cod.'}${all.length?`<label class="row" style="justify-content:space-between;margin-top:10px;color:var(--ink);font-size:15px"><span>📈 Arată graficele</span><input type="checkbox" id="chtog" ${on?'checked':''} style="width:22px;height:22px"></label>`:''}${series.length?'<br><br><b>Graficul</b> de sub nume: fiecare punct e un test, de la stânga la dreapta (sus = notă mare). Linie verde = a urcat, roșie = a coborât, gri = la fel, punctată = a lipsit de la un test.':''}</div>
-  ${famsHtml()}
-  <div class="card">${st.people.slice(0,shown).map((p,i)=>{const ch=personChart(i+1,series);return `<div class="prow" style="grid-template-columns:${TUNET?'28px 46px 1fr 80px':'28px 54px 46px 1fr 80px'}"><b>${i+1}</b>${TUNET?'':`<span class="mut">⚪ ${codeOf(i+1)}</span>`}<input data-e="${i}" value="${esc(p.emoji)}" placeholder="🙂" style="text-align:center"><input data-n="${i}" value="${esc(p.name)}" placeholder="Nume"><input data-g="${i}" list="groups" value="${esc(p.group)}" placeholder="Grupa"></div>${p.name?`<div class="row" style="margin:-2px 0 8px 34px"><select data-f="${i}" style="flex:1"><option value="">— fără familie —</option>${FAMS.map(f=>`<option value="${esc(f.id)}" ${p.fam===f.id?'selected':''}>${esc(f.name||'(fără nume)')}</option>`).join('')}</select><button class="btn sec sm" data-card="${i+1}" style="margin:0">📤 Card</button></div>`:''}${ch?`<div class="spark">${ch}<div class="tip"></div></div>`:''}`;}).join('')}
+  <div class="card">${st.people.slice(0,shown).map((p,i)=>{const ch=personChart(i+1,series);return `<div class="prow" style="grid-template-columns:${TUNET?'28px 46px 1fr':'28px 54px 46px 1fr'}"><b>${i+1}</b>${TUNET?'':`<span class="mut">⚪ ${codeOf(i+1)}</span>`}<input data-e="${i}" value="${esc(p.emoji)}" placeholder="🙂" style="text-align:center"><input data-g="${i}" list="groups" value="${esc(p.group)}" placeholder="Grupa"><input data-n="${i}" value="${esc(p.name)}" placeholder="Nume" style="grid-column:1/-1"></div>${ch?`<div class="spark">${ch}<div class="tip"></div></div>`:''}`;}).join('')}
   ${TUNET&&shown<NP?'<button class="btn sec sm" id="morep">➕ Încă 5 locuri</button>':''}
   <datalist id="groups">${GROUPS.map(g=>`<option value="${g}">`).join('')}</datalist></div>
+  ${emojiCardHtml()}
   <details class="card"><summary>Lipește o listă (o persoană pe linie: Nume ; grupa)</summary>
     <textarea id="bulk" rows="6" placeholder="Ana Pop ; 10-11&#10;Ion Radu ; 18-35"></textarea>
     <button class="btn sm" id="bulkgo">Completează de la #1</button></details>`;
@@ -1292,12 +1589,10 @@ function renderPeople(){
     tip.innerHTML=v==null?`${esc(t.name)} · ${fmtDate(t.date)}: <b>a lipsit</b>`:`<span class="dot i" style="background:${scoreColor(v,t.max)}"></span>${esc(t.name)} · ${fmtDate(t.date)}: <b>${v}/${t.max}</b>`;
     tip.classList.add('on');
   }));
+  wireEmojiCard();
   if($('#morep'))$('#morep').onclick=()=>{renderPeople.more=(renderPeople.more||0)+5;renderPeople();};
   if($('#chtog'))$('#chtog').onchange=e=>{st.settings.charts=e.target.checked;save();renderPeople();};
   box.querySelectorAll('[data-e]').forEach(i=>i.oninput=()=>{st.people[+i.dataset.e].emoji=i.value.trim().slice(0,8);save();});
-  box.querySelectorAll('[data-f]').forEach(i=>i.onchange=()=>{st.people[+i.dataset.f].fam=i.value;save();});
-  box.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>openCard(+b.dataset.card));
-  wireFams();
   box.querySelectorAll('[data-n]').forEach(i=>i.oninput=()=>{st.people[+i.dataset.n].name=i.value;save();});
   box.querySelectorAll('[data-g]').forEach(i=>i.oninput=()=>{st.people[+i.dataset.g].group=i.value;save();});
   $('#bulkgo').onclick=()=>{
@@ -1311,8 +1606,8 @@ function renderPeople(){
 
 // ---------- answer key ----------
 const keyAsLines=()=>{
-  if(!st.key.some(c=>c.some(Boolean)))return '';
-  const k=st.key,g=(c,a,b)=>k[c].slice(a,b).map(v=>v||'?').join('');
+  const k=ek();if(!hasKey(k))return '';
+  const g=(c,a,b)=>k[c].slice(a,b).map(v=>v||'?').join('');
   return g(0,0,10)+'\n'+g(1,0,10)+'\n'+g(2,0,5)+'\n'+k[2].slice(5,8).map(v=>v||'-').join(' ');
 };
 function parseKeyList(text){ // 4 lines: 10 × A/F · 10 × A/B/C · 5 × A–E · 3 groups (ex. AC B ABC) -> {key} or {err}
@@ -1328,33 +1623,33 @@ function parseKeyList(text){ // 4 lines: 10 × A/F · 10 × A/B/C · 5 × A–E 
   return {key:[a,b,c.concat(g.map(x=>maskLetters(lettersMask(x))),[null,null])]};
 }
 function renderKey(){
-  const box=$('#key');
-  box.innerHTML=`${quizCardHtml()}<div class="card">
-    <label class="btn">📷 Scanează o foaie completată ca barem<input type="file" accept="image/*" capture="environment" id="f-key"></label>
-    <label class="btn sec">🖼️ Alege o poză din galerie<input type="file" accept="image/*" id="f-key2"></label>
-    <div class="mut">Completează o foaie cu răspunsurile corecte (codul nu contează) și scaneaz-o sau alege poza ei din galerie. Poți și să scrii o listă sau să atingi căsuțele de mai jos.</div></div>
+  const box=$('#key'),KEY=ek(),SIMT=isSim(activeTest());
+  box.innerHTML=`${SIMT?groupBarHtml():''}
   <div class="card"><b>Din listă</b>
     <div class="mut">4 linii: Sub I (10 × A/F) · Sub II (10 × A/B/C) · Sub III (5 litere A–E, câte una pe enunț) · Sub IV (3 grupuri de litere, ex. AC B ABC). Spațiile și virgulele din primele 3 linii sunt ignorate.</div>
     <textarea id="klist" rows="4" placeholder="AFAFAFAFAF&#10;ABCABCABCA&#10;BDAEC&#10;AC B ABC">${keyAsLines()}</textarea>
     <button class="btn sm" id="klistgo">Aplică lista</button></div>
-  <div class="card">${SEC4.map(([c,a,b,h])=>`<div class="mut" style="margin:8px 0 4px"><b>${h}</b></div><div class="grid3">${Array.from({length:b-a},(_,i)=>{const r=a+i;return `<button class="kc" data-c="${c}" data-r="${r}">${qshort(c,r)}. ${st.key[c][r]||'–'}</button>`;}).join('')}</div>`).join('')}</div>`;
-  wireQuiz();
-  $('#f-key').onchange=e=>onFile(e,'key');$('#f-key2').onchange=e=>onFile(e,'key');
+  <div class="card" style="padding-top:4px">${SEC4.map(([c,a,b,h])=>`<div class="ksec">${h}</div>`+Array.from({length:b-a},(_,x)=>{const r=a+x,q=quizQ(activeTest(),c,r),mc=kindOf(c,r)==='mc',k=KEY[c][r]||'';
+    return `<div class="krow"><div class="kn">${qshort(c,r)}</div><div class="kopts">${KEYOPTS(c,r).map(o=>`<button class="kch ${(mc?k.includes(o):k===o)?'on':''}" data-c="${c}" data-r="${r}" data-k="${o}">${o}</button>`).join('')}</div>${q?`<div class="kq">${esc(snip(q.txt,70))}</div>`:'<div class="kq"></div>'}</div>`;}).join('')).join('')}</div>${quizCardHtml()}`;
+  wireQuiz();wireGroupBar();
   $('#klistgo').onclick=()=>{
     const r=parseKeyList($('#klist').value);if(r.err){toast(r.err,7000);return;}
-    st.key=r.key;syncKey();save();renderKey();toast('Barem încărcat din listă.');
+    setEk(r.key);save();renderKey();toast('Barem încărcat din listă.');
   };
-  box.querySelectorAll('.kc').forEach(b=>b.onclick=()=>{
-    const c=+b.dataset.c,r=+b.dataset.r,mc=kindOf(c,r)==='mc',o=KEYOPTS(c,r);
-    if(mc){const m=lettersMask(st.key[c][r]),n=m+1;st.key[c][r]=n>=8?null:maskLetters(n);}
-    else{const i=o.indexOf(st.key[c][r]);st.key[c][r]=i+1>=o.length?null:o[i+1];}
-    b.textContent=`${qshort(c,r)}. ${st.key[c][r]||'–'}`;syncKey();save();
+  box.querySelectorAll('.kch').forEach(b=>b.onclick=()=>{
+    const c=+b.dataset.c,r=+b.dataset.r,k=b.dataset.k,mc=kindOf(c,r)==='mc';
+    const KK=ek();
+    if(mc){const m=lettersMask(KK[c][r])^(1<<'ABC'.indexOf(k));KK[c][r]=m?maskLetters(m):null;}
+    else KK[c][r]=KK[c][r]===k?null:k;
+    const v=KK[c][r]||'';
+    box.querySelectorAll(`.kch[data-c="${c}"][data-r="${r}"]`).forEach(x=>x.classList.toggle('on',mc?v.includes(x.dataset.k):v===x.dataset.k));
+    syncKey();save();
   });
 }
 function applyKey(out){
-  const r=interpret(out.raw,st.settings.thr);let bad=0;
-  r.ans.forEach((col,c)=>col.forEach((a,q)=>{const g=label(c,q,a);if(!g&&kindOf(c,q)!=='mc')bad++;st.key[c][q]=g;}));
-  syncKey();save();show('key');
+  const r=interpret(out.raw,st.settings.thr),KK=clone(ek());let bad=0;
+  r.ans.forEach((col,c)=>col.forEach((a,q)=>{const g=label(c,q,a);if(!g&&kindOf(c,q)!=='mc')bad++;KK[c][q]=g;}));
+  setEk(KK);save();show('key');
   toast(bad?`Barem încărcat, dar ${bad} răspuns(uri) erau goale sau duble — corectează-le atingând.`:'Barem încărcat din scanare. Verifică-l mai jos.',6000);
 }
 
@@ -1368,6 +1663,11 @@ function renderSet(){
     <label class="mut">Puncte din oficiu (scorul scanat merge de la ${s.base} la ${s.base+10*s.p[0]+10*s.p[1]+5*s.p[2]+3*s.p[3]})</label><input id="s-base" type="number" min="0" value="${s.base}">
     <label class="mut">Sensibilitate la completare: <b id="thv">${s.thr}</b> (mai mic = acceptă marcaje mai ușoare, mai mare = mai strict)</label>
     <input id="s-thr" type="range" min="0.3" max="0.85" step="0.05" value="${s.thr}">${TUNET?`<button class="btn sec sm" id="s-fit">Potrivește punctajul maxim cu foaia (${s.base+10*s.p[0]+10*s.p[1]+5*s.p[2]+3*s.p[3]})</button>`:''}</div>
+  <div class="card"><label class="mut">Aspect</label><select id="s-theme"><option value="auto">Automat (ca telefonul)</option><option value="light">Luminos</option><option value="dark">Întunecat</option></select>
+  <label style="display:flex;gap:10px;align-items:center;margin-top:10px"><input type="checkbox" id="s-prog" style="width:auto" ${s.hideProg?'':'checked'}><span>Arată <b>Progres</b> în bara de jos</span></label></div>
+  <div class="card"><b>Date de test</b>
+    <div class="mut">Adaugă 10 copii inventați și 5 familii cu câte 2 copii, ca să încerci aplicația. Se completează doar locurile libere; ce ai deja nu se schimbă. Copiii demo au „(demo)” în nume, ca să-i poți șterge ușor.</div>
+    <button class="btn sec" id="demo">Adaugă 10 copii și 5 familii demo</button></div>
   <div class="card"><b>Copie de siguranță</b>
     <button class="btn sec" id="bk">Copiază backup</button>
     <textarea id="rs" rows="3" placeholder="Lipește aici un backup ca să restaurezi"></textarea>
@@ -1383,9 +1683,21 @@ function renderSet(){
   $('#s-base').onchange=e=>{s.base=Math.max(0,+e.target.value||0);save();renderSet();};
   $('#s-thr').oninput=e=>{s.thr=+e.target.value;$('#thv').textContent=s.thr;save();};
   if(TUNET&&$('#s-fit'))$('#s-fit').onclick=()=>{s.tmax=s.base+10*s.p[0]+10*s.p[1]+5*s.p[2]+3*s.p[3];save();renderSet();};
+  $('#s-theme').value=themePref();$('#s-theme').onchange=e=>{try{localStorage.setItem('tf_theme',e.target.value);}catch(x){}applyTheme();};
+  $('#s-prog').onchange=e=>{s.hideProg=!e.target.checked;save();applyNav();};
   $('#bk').onclick=()=>copyText(JSON.stringify(st));
   $('#rsgo').onclick=()=>restoreBackup(false);
   $('#rsmerge').onclick=()=>restoreBackup(true);
+  $('#demo').onclick=()=>{
+    const N=[['Ana Popescu','🐻'],['Matei Popescu','🦊'],['Maria Ionescu','🐱'],['David Ionescu','🐶'],['Elena Radu','🦉'],['Luca Radu','🐯'],['Sara Dumitru','🦋'],['Tudor Dumitru','🐼'],['Ioana Stan','🐸'],['Andrei Stan','🦁']];
+    const grp=i=>GROUPS[Math.floor(i/2)%GROUPS.length];
+    if(st.people.some(p=>/\(demo\)$/.test(p.name))){toast('Copiii demo sunt deja adăugați.');return;}
+    const free=st.people.map((p,i)=>p.name?-1:i).filter(i=>i>=0);
+    if(free.length<10){toast('Nu sunt 10 locuri libere în lista de copii.',5000);return;}
+    const fam=[];for(let k=0;k<5;k++){const id='demo'+(k+1);let f=FAMS.find(x=>x.id===id);if(!f){f={id,name:'Familia '+N[2*k][0].split(' ')[1],ph:['700 000 0'+(10+k),k%2?'700 000 0'+(20+k):'']};FAMS.push(f);}fam.push(f);}
+    N.forEach((n,i)=>{const p=st.people[free[i]];p.name=n[0]+' (demo)';p.emoji=n[1];p.group=grp(i);p.fam=fam[Math.floor(i/2)].id;});
+    saveFams();save();toast('Adăugat: 10 copii și 5 familii demo (telefoane inventate).',6000);show('people');
+  };
 }
 function parseBackup(){
   let t=$('#rs').value.trim();const i=t.indexOf('{'),j=t.lastIndexOf('}');
@@ -1422,17 +1734,16 @@ function restoreBackup(merge){
   document.title=TUNET?'Test Tunet':'Test Fulger';
   const m=document.querySelector('meta[name=apple-mobile-web-app-title]');if(m)m.content=document.title;
   if(TUNET){
-    document.documentElement.style.setProperty('--pri','#7c3aed');
-    const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content='#7c3aed';
+    const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content='#0a93d8';
   }
-  $('#appbar').innerHTML=`<button data-a="fulger" class="${TUNET?'':'on'}">⚡ Test Fulger</button><button data-a="tunet" class="${TUNET?'on':''}">🔔 Test Tunet</button>`;
+  $('#appbar').innerHTML=`<button data-a="fulger" class="${TUNET?'':'on'}">⚡ Test Fulger</button><button data-a="tunet" class="${TUNET?'on':''}">☁️ Test Tunet</button>`;
   $('#appbar').querySelectorAll('button').forEach(b=>b.onclick=()=>{
     if((b.dataset.a==='tunet')===TUNET)return;
     try{localStorage.setItem('tf_app',b.dataset.a);}catch(e){}
     const u=new URL(location.href);u.searchParams.set('app',b.dataset.a);location.href=u.href;
   });
 })();
-show(TUNET?'list':'scan');
+applyNav();show(TUNET?'list':'scan');
 </script>
 </body>
 </html>
